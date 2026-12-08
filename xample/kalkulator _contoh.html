@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Proyeksi Anggaran Pernikahan — Wedding Organizer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Playfair Display & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        earth: {
+                            canvas: '#F6EFE9',
+                            pastel: '#FAF3EC',
+                            pastelHover: '#F4EAE0',
+                            peach: '#F4D5BC',
+                            dark: '#62462E',
+                            darkHover: '#4E3724',
+                            textMain: '#3A2718',
+                            textMuted: '#7D6857',
+                            border: '#EAE0D5',
+                            iconBg: '#EFE5DC',
+                            bar1: '#855E3C', // Katering & Venue
+                            bar2: '#A9805C', // Dekorasi
+                            bar3: '#4E3622', // WO Service
+                            bar4: '#C59E7B', // Dokumentasi
+                            bar5: '#D8BA9E', // Rias & Busana
+                            bar6: '#6A4D35', // Kontingensi
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom styling untuk slider kapasitas undangan */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #F4D5BC;
+            height: 0.45rem;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5.5px;
+            background-color: #62462E;
+            height: 1.15rem;
+            width: 1.15rem;
+            border-radius: 50%;
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(58, 39, 24, 0.25);
+            transition: transform 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+        }
+        input[type="range"]::-moz-range-track {
+            background: #F4D5BC;
+            height: 0.45rem;
+            border-radius: 999px;
+        }
+        input[type="range"]::-moz-range-thumb {
+            background-color: #62462E;
+            height: 1.15rem;
+            width: 1.15rem;
+            border-radius: 50%;
+            border: 2.5px solid #FFFFFF;
+            box-shadow: 0 2px 6px rgba(58, 39, 24, 0.25);
+        }
+
+        /* Mode Cetak / Unduh Rincian PDF */
+        @media print {
+            body {
+                background-color: #FFFFFF !important;
+                padding: 0 !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-wrapper {
+                display: block !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .print-panel {
+                box-shadow: none !important;
+                border: 1px solid #EAE0D5 !important;
+                padding: 24px !important;
+                width: 100% !important;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-earth-canvas text-earth-textMain font-sans antialiased min-h-screen py-6 px-4 sm:py-10 sm:px-6 lg:px-8">
+
+    <!-- Main 2-Column Responsive Layout -->
+    <main class="print-wrapper max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- ===================================================================
+             KOLOM KIRI: PARAMETER ACARA (LANGKAH 01)
+             =================================================================== -->
+        <section class="no-print lg:col-span-5 bg-white rounded-3xl border border-earth-border/80 shadow-[0_8px_30px_rgb(58,39,24,0.04)] p-6 sm:p-8">
+            
+            <!-- Header Panel Kiri -->
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center gap-2.5">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-earth-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                    </svg>
+                    <h2 class="text-lg font-bold text-earth-textMain tracking-tight">Parameter Acara</h2>
+                </div>
+                <span class="text-[11px] font-semibold tracking-[0.12em] uppercase text-earth-textMuted">
+                    LANGKAH 01
+                </span>
+            </div>
+
+            <!-- 1. PLAFON TOTAL ANGGARAN (IDR) -->
+            <div class="mb-6">
+                <label for="budgetInput" class="block text-[11px] font-bold tracking-[0.08em] uppercase text-earth-textMuted mb-2.5">
+                    PLAFON TOTAL ANGGARAN (IDR)
+                </label>
+                <div class="relative flex items-center bg-earth-pastel rounded-2xl px-4 py-3.5 border border-transparent focus-within:border-earth-dark/40 transition">
+                    <span class="text-lg font-medium text-earth-textMuted mr-2.5 select-none">Rp</span>
+                    <input 
+                        type="text" 
+                        id="budgetInput" 
+                        value="120.000.000"
+                        inputmode="numeric"
+                        aria-label="Plafon Total Anggaran"
+                        class="w-full bg-transparent text-xl sm:text-2xl font-bold text-earth-textMain focus:outline-none tracking-tight"
+                        placeholder="120.000.000"
+                    >
+                </div>
+
+                <!-- 4 Tombol Preset Cepat -->
+                <div class="grid grid-cols-4 gap-2 mt-3" id="presetContainer">
+                    <button type="button" data-amount="50000000" class="preset-btn py-1.5 px-2 rounded-full text-xs font-semibold bg-earth-pastel text-earth-textMuted hover:bg-earth-pastelHover transition cursor-pointer">
+                        Rp 50 Jt
+                    </button>
+                    <button type="button" data-amount="100000000" class="preset-btn py-1.5 px-2 rounded-full text-xs font-semibold bg-earth-pastel text-earth-textMuted hover:bg-earth-pastelHover transition cursor-pointer">
+                        Rp 100 Jt
+                    </button>
+                    <button type="button" data-amount="120000000" class="preset-btn active py-1.5 px-2 rounded-full text-xs font-semibold bg-earth-dark text-white transition cursor-pointer shadow-xs">
+                        Rp 120 Jt
+                    </button>
+                    <button type="button" data-amount="250000000" class="preset-btn py-1.5 px-2 rounded-full text-xs font-semibold bg-earth-pastel text-earth-textMuted hover:bg-earth-pastelHover transition cursor-pointer">
+                        Rp 250 Jt
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. KAPASITAS UNDANGAN -->
+            <div class="mb-6">
+                <div class="flex items-center justify-between mb-2">
+                    <label for="guestSlider" class="text-[11px] font-bold tracking-[0.08em] uppercase text-earth-textMuted">
+                        KAPASITAS UNDANGAN
+                    </label>
+                    <span id="guestCountDisplay" class="text-base font-bold text-earth-textMain">
+                        400 Tamu
+                    </span>
+                </div>
+                <input 
+                    type="range" 
+                    id="guestSlider" 
+                    min="100" 
+                    max="1200" 
+                    step="25" 
+                    value="400"
+                    class="w-full my-1.5"
+                >
+                <div class="flex justify-between text-[11px] font-medium text-earth-textMuted mt-1">
+                    <span>100 (Intimate)</span>
+                    <span>400 (Medium)</span>
+                    <span>1.200 (Grand)</span>
+                </div>
+            </div>
+
+            <!-- 3. KARAKTERISTIK RUANG & VENUE -->
+            <div class="mb-6">
+                <label class="block text-[11px] font-bold tracking-[0.08em] uppercase text-earth-textMuted mb-2.5">
+                    KARAKTERISTIK RUANG &amp; VENUE
+                </label>
+                <div class="grid grid-cols-3 gap-2.5" id="venueSelector">
+                    <!-- Ballroom (Default Aktif: #F4D5BC) -->
+                    <button type="button" data-venue="ballroom" class="venue-btn active text-left p-3.5 rounded-2xl bg-earth-peach text-earth-textMain transition cursor-pointer flex flex-col justify-between min-h-[102px]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-earth-textMain mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h1.5m-1.5 3h1.5m-1.5 3h1.5m3-6H15m-1.5 3H15m-1.5 3H15M9 21v-3.375c0-.621.504-1.125 1.125-1.125h3.75c.621 0 1.125.504 1.125 1.125V21" />
+                        </svg>
+                        <div>
+                            <span class="block text-xs font-bold text-earth-textMain">Ballroom</span>
+                            <span class="block text-[11px] text-earth-textMuted mt-0.5 leading-tight">Indoor AC</span>
+                        </div>
+                    </button>
+
+                    <!-- Pendopo -->
+                    <button type="button" data-venue="pendopo" class="venue-btn text-left p-3.5 rounded-2xl bg-earth-pastel hover:bg-earth-pastelHover text-earth-textMain transition cursor-pointer flex flex-col justify-between min-h-[102px]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-earth-textMain mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+                        </svg>
+                        <div>
+                            <span class="block text-xs font-bold text-earth-textMain">Pendopo</span>
+                            <span class="block text-[11px] text-earth-textMuted mt-0.5 leading-tight">Semi-Outdoor Adat</span>
+                        </div>
+                    </button>
+
+                    <!-- Garden -->
+                    <button type="button" data-venue="garden" class="venue-btn text-left p-3.5 rounded-2xl bg-earth-pastel hover:bg-earth-pastelHover text-earth-textMain transition cursor-pointer flex flex-col justify-between min-h-[102px]">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-earth-textMain mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
+                        </svg>
+                        <div>
+                            <span class="block text-xs font-bold text-earth-textMain">Garden</span>
+                            <span class="block text-[11px] text-earth-textMuted mt-0.5 leading-tight">Open Air Lanskap</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. FOKUS PENGALAMAN & PRIORITAS -->
+            <div class="mb-6">
+                <label class="block text-[11px] font-bold tracking-[0.08em] uppercase text-earth-textMuted mb-2.5">
+                    FOKUS PENGALAMAN &amp; PRIORITAS
+                </label>
+                <div class="grid grid-cols-3 gap-2.5" id="prioritySelector">
+                    <!-- Kuliner Unggul (Default Aktif: #62462E teks putih) -->
+                    <button type="button" data-priority="culinary" class="priority-btn active text-left p-3.5 rounded-2xl bg-earth-dark text-white transition cursor-pointer flex flex-col justify-between min-h-[96px] shadow-xs">
+                        <span class="block text-xs font-bold leading-snug">Kuliner Unggul</span>
+                        <span class="block text-[11px] text-white/80 mt-2 leading-tight">Katering premium</span>
+                    </button>
+
+                    <!-- Kemewahan Seni -->
+                    <button type="button" data-priority="artistry" class="priority-btn text-left p-3.5 rounded-2xl bg-earth-pastel hover:bg-earth-pastelHover text-earth-textMain transition cursor-pointer flex flex-col justify-between min-h-[96px]">
+                        <span class="block text-xs font-bold leading-snug">Kemewahan Seni</span>
+                        <span class="block text-[11px] text-earth-textMuted mt-2 leading-tight">Dekorasi &amp; lighting</span>
+                    </button>
+
+                    <!-- Sinematografi -->
+                    <button type="button" data-priority="cinema" class="priority-btn text-left p-3.5 rounded-2xl bg-earth-pastel hover:bg-earth-pastelHover text-earth-textMain transition cursor-pointer flex flex-col justify-between min-h-[96px]">
+                        <span class="block text-xs font-bold leading-snug">Sinematografi</span>
+                        <span class="block text-[11px] text-earth-textMuted mt-2 leading-tight">Dokumentasi abadi</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5. Kotak Kutipan Filosofis -->
+            <blockquote class="bg-earth-pastel rounded-2xl p-5 border border-earth-border/50">
+                <p class="font-serif italic text-[15px] sm:text-base text-earth-textMain leading-relaxed">
+                    “Pernikahan sakral terwujud dari ketenangan nalar, bukan tekanan beban finansial.”
+                </p>
+            </blockquote>
+
+        </section>
+
+        <!-- ===================================================================
+             KOLOM KANAN: PROYEKSI ALOKASI ANGGARAN
+             =================================================================== -->
+        <section class="print-panel lg:col-span-7 bg-white rounded-3xl border border-earth-border/80 shadow-[0_8px_30px_rgb(58,39,24,0.04)] p-6 sm:p-9">
+            
+            <!-- Header Panel Kanan -->
+            <header class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
+                <div>
+                    <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-earth-textMuted mb-1.5">
+                        DISTRIBUSI PROPORSIONAL
+                    </p>
+                    <h1 class="font-serif text-2xl sm:text-[32px] font-bold text-earth-textMain leading-tight">
+                        Proyeksi Alokasi Anggaran
+                    </h1>
+                </div>
+                <div class="sm:text-right">
+                    <p class="text-[11px] font-bold tracking-[0.12em] uppercase text-earth-textMuted mb-1">
+                        TOTAL ALOKASI
+                    </p>
+                    <p id="totalBudgetDisplay" class="font-serif text-2xl sm:text-[32px] font-bold text-earth-dark tracking-tight leading-tight">
+                        Rp 120.000.000
+                    </p>
+                </div>
+            </header>
+
+            <!-- Horizontal Stacked Progress Bar & Legend -->
+            <div class="mb-6">
+                <div id="stackedBar" class="w-full h-3 rounded-full overflow-hidden flex bg-earth-pastel gap-[2px]">
+                    <!-- Segmen bar dirender dinamis oleh JavaScript -->
+                </div>
+
+                <div id="barLegend" class="flex flex-wrap items-center gap-x-5 gap-y-2 mt-3.5 text-xs font-medium text-earth-textMuted">
+                    <!-- Legenda dirender dinamis oleh JavaScript -->
+                </div>
+            </div>
+
+            <!-- Indikator Kelayakan Anggaran (Feasibility Alert Halus) -->
+            <div id="feasibilityBanner" class="hidden mb-5 rounded-2xl bg-amber-50/90 border border-amber-200/80 px-4 py-3 flex items-start gap-3 text-xs text-amber-950">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-700 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                </svg>
+                <div id="feasibilityText" class="leading-relaxed"></div>
+            </div>
+
+            <!-- Daftar 6 Kartu Rincian Kategori -->
+            <div id="categoryCardsContainer" class="space-y-3">
+                <!-- Kartu kategori dirender dinamis oleh JavaScript -->
+            </div>
+
+            <!-- Action Buttons (CTA) -->
+            <div class="no-print flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-7">
+                <button 
+                    type="button" 
+                    id="btnFindPackage"
+                    class="flex-1 bg-earth-dark hover:bg-earth-darkHover text-white font-semibold text-sm py-3.5 px-6 rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <span>Cari Paket WO Sesuai Anggaran Ini</span>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                </button>
+
+                <button 
+                    type="button" 
+                    id="btnDownloadPdf"
+                    class="bg-earth-pastel hover:bg-earth-pastelHover text-earth-textMain font-semibold text-sm py-3.5 px-5 rounded-xl border border-earth-border/70 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-earth-dark" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    <span>Unduh Rincian PDF</span>
+                </button>
+            </div>
+
+            <!-- Catatan Metodologi Ringkas -->
+            <footer class="mt-6 pt-4 border-t border-earth-border/70 flex flex-wrap items-center justify-between gap-2 text-[11px] text-earth-textMuted">
+                <span>Acuan Empiris: <em>Bridestory Report</em> &amp; <em>The Knot Study</em></span>
+                <span id="activeConfigBadge" class="font-semibold text-earth-dark">Profil: Medium (400 Tamu) • Ballroom • Kuliner Unggul</span>
+            </footer>
+
+        </section>
+
+    </main>
+
+    <!-- =======================================================================
+         MODAL REKOMENDASI PAKET WO
+         ======================================================================= -->
+    <div id="packageModal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-earth-textMain/50 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl border border-earth-border max-w-lg w-full p-6 sm:p-7 shadow-2xl transform transition-all">
+            <div class="flex items-start justify-between gap-4 pb-4 border-b border-earth-border">
+                <div>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-earth-textMuted">Kurasi Paket Wedding Organizer</span>
+                    <h3 id="modalTitle" class="font-serif text-xl sm:text-2xl font-bold text-earth-textMain mt-0.5">Paket Gold Executive All-In</h3>
+                </div>
+                <button type="button" id="closeModalBtn" class="p-1.5 rounded-xl text-earth-textMuted hover:bg-earth-pastel hover:text-earth-textMain transition cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="py-4 space-y-4">
+                <div class="bg-earth-pastel rounded-2xl p-4 border border-earth-border/60">
+                    <div class="flex flex-wrap justify-between items-center gap-2 mb-1">
+                        <span class="text-xs font-medium text-earth-textMuted">Plafon Anggaran Terpilih</span>
+                        <span id="modalParamBadge" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-earth-dark border border-earth-border">400 Tamu • Ballroom</span>
+                    </div>
+                    <p id="modalBudgetText" class="font-serif text-2xl font-bold text-earth-dark">Rp 120.000.000</p>
+                </div>
+
+                <div>
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-earth-textMain mb-2.5">Rekomendasi Komposisi Layanan:</h4>
+                    <ul id="modalSpecsList" class="space-y-2.5 text-xs text-earth-textMuted leading-relaxed">
+                        <!-- Diisi otomatis oleh JavaScript -->
+                    </ul>
+                </div>
+            </div>
+
+            <div class="pt-4 border-t border-earth-border flex flex-col sm:flex-row gap-2.5">
+                <button type="button" id="modalPrintBtn" class="flex-1 bg-earth-dark hover:bg-earth-darkHover text-white font-semibold text-xs py-3.5 px-4 rounded-xl transition cursor-pointer">
+                    Simpan &amp; Cetak Rincian PDF
+                </button>
+                <button type="button" id="modalCloseFooterBtn" class="bg-earth-pastel hover:bg-earth-pastelHover text-earth-textMain font-semibold text-xs py-3.5 px-4 rounded-xl border border-earth-border/70 transition cursor-pointer">
+                    Ubah Parameter
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. STATE APLIKASI & KONFIGURASI DATA RISET
+        // =========================================================================
+        const state = {
+            totalBudget: 120000000,
+            guests: 400,
+            venue: 'ballroom',      // 'ballroom' | 'pendopo' | 'garden'
+            priority: 'culinary'    // 'culinary' | 'artistry' | 'cinema'
+        };
+
+        const CATEGORIES_META = [
+            {
+                id: 'catering_venue',
+                shortName: 'Katering & Venue',
+                title: 'Tempat & Katering Resepsi',
+                color: '#855E3C',
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 002-2V2M7 2v20M21 15V2v0a5 5 0 00-5 5v6c0 1.1.9 2 2 2h3zm0 0v7" />
+                       </svg>`
+            },
+            {
+                id: 'decoration',
+                shortName: 'Dekorasi',
+                title: 'Dekorasi & Tata Panggung',
+                color: '#A9805C',
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+                       </svg>`
+            },
+            {
+                id: 'wo_service',
+                shortName: 'WO Service',
+                title: 'Wedding Organizer Full Planning',
+                color: '#4E3622',
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                       </svg>`
+            },
+            {
+                id: 'documentation',
+                shortName: 'Dokumentasi',
+                title: 'Dokumentasi Foto & Sinema',
+                color: '#C59E7B',
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+                       </svg>`
+            },
+            {
+                id: 'mua_attire',
+                shortName: 'Rias & Busana',
+                title: 'Tata Rias & Busana (MUA)',
+                color: '#D8BA9E',
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.53 16.122a3 3 0 00-5.78 1.128 2.25 2.25 0 01-2.4 2.245 4.5 4.5 0 008.4-2.245c0-.399-.078-.78-.22-1.128zm0 0a15.998 15.998 0 003.388-1.62m-5.043-.025a15.994 15.994 0 011.622-3.395m3.42 3.42a15.995 15.995 0 004.764-4.648l3.876-5.814a1.151 1.151 0 00-1.597-1.597L14.146 6.32a15.996 15.996 0 00-4.649 4.763m3.42 3.42a6.776 6.776 0 00-3.42-3.42" />
+                       </svg>`
+            },
+            {
+                id: 'contingency',
+                shortName: 'Kontingensi',
+                title: 'Dana Darurat & Kontingensi',
+                color: '#6A4D35',
+                icon: `<svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                       </svg>`
+            }
+        ];
+
+        // =========================================================================
+        // 2. MESIN PENGHITUNG ALOKASI (HYBRID GUEST-SCALE + VENUE + PRIORITY)
+        // =========================================================================
+        function calculateAllocationWeights() {
+            let weights = {};
+            let scaleName = '';
+
+            // Langkah A: Baseline berdasarkan Kapasitas Tamu (Riset Bridestory & The Knot)
+            if (state.guests < 200) {
+                scaleName = 'Intimate';
+                weights = {
+                    catering_venue: 35.0,
+                    decoration: 20.0,
+                    documentation: 13.0,
+                    mua_attire: 12.0,
+                    wo_service: 10.0,
+                    contingency: 10.0
+                };
+            } else if (state.guests <= 650) {
+                scaleName = 'Medium';
+                weights = {
+                    catering_venue: 45.0,
+                    decoration: 15.0,
+                    mua_attire: 10.0,
+                    documentation: 10.0,
+                    wo_service: 10.0,
+                    contingency: 10.0
+                };
+            } else {
+                scaleName = 'Grand';
+                weights = {
+                    catering_venue: 52.0,
+                    decoration: 14.0,
+                    wo_service: 10.0,
+                    mua_attire: 8.0,
+                    documentation: 8.0,
+                    contingency: 8.0
+                };
+            }
+
+            // Langkah B: Penyesuaian Karakteristik Ruang & Venue (Net-Zero Sum)
+            if (state.venue === 'pendopo') {
+                weights.mua_attire += 1.5;
+                weights.decoration += 1.0;
+                weights.catering_venue -= 2.5;
+            } else if (state.venue === 'garden') {
+                weights.decoration += 2.5;
+                weights.contingency += 1.5;
+                weights.catering_venue -= 4.0;
+            }
+
+            // Langkah C: Penyesuaian Fokus Pengalaman & Prioritas (Net-Zero Sum)
+            if (state.priority === 'culinary') {
+                weights.catering_venue += 2.0;
+                weights.decoration -= 1.0;
+                weights.contingency -= 1.0;
+            } else if (state.priority === 'artistry') {
+                weights.decoration += 3.0;
+                weights.catering_venue -= 2.0;
+                weights.contingency -= 1.0;
+            } else if (state.priority === 'cinema') {
+                weights.documentation += 2.5;
+                weights.catering_venue -= 1.5;
+                weights.contingency -= 1.0;
+            }
+
+            // Pembulatan 1 desimal & pastikan total tepat 100.0%
+            let totalPct = 0;
+            Object.keys(weights).forEach((key) => {
+                weights[key] = Math.round(weights[key] * 10) / 10;
+                totalPct += weights[key];
+            });
+            const diff = Math.round((100.0 - totalPct) * 10) / 10;
+            if (diff !== 0) {
+                weights.contingency = Math.round((weights.contingency + diff) * 10) / 10;
+            }
+
+            return { weights, scaleName };
+        }
+
+        // Deskripsi kartu kategori dinamis mengikuti pilihan parameter pengguna
+        function getDynamicDescriptions() {
+            // Estimasi kru WO berdasarkan kapasitas tamu
+            let crewInfo = '6–8 kru lapangan';
+            if (state.guests > 650) {
+                crewInfo = '12–16 kru lapangan';
+            } else if (state.guests >= 200) {
+                crewInfo = '8–12 kru lapangan';
+            }
+
+            // Info Katering & Venue
+            let cateringDesc = `Buffet & stall untuk ${state.guests.toLocaleString('id-ID')} tamu, beverage, & sewa ballroom`;
+            if (state.venue === 'pendopo') {
+                cateringDesc = `Hidangan adat & stall untuk ${state.guests.toLocaleString('id-ID')} tamu, & sewa pendopo`;
+            } else if (state.venue === 'garden') {
+                cateringDesc = `Garden buffet & cocktail untuk ${state.guests.toLocaleString('id-ID')} tamu, & sewa taman`;
+            }
+            if (state.priority === 'culinary') {
+                cateringDesc += ' (menu VIP & gubukan premium)';
+            }
+
+            // Info Dekorasi
+            let decorDesc = 'Pelaminan, floral arch, photobooth, & ambient lighting';
+            if (state.venue === 'pendopo') {
+                decorDesc = 'Gebyok / pelaminan adat, janur, bunga segar, & pencahayaan';
+            } else if (state.venue === 'garden') {
+                decorDesc = 'Tenda transparan / canopy, fairy lights, floral arch, & panggung';
+            }
+            if (state.priority === 'artistry') {
+                decorDesc = 'Instalasi bunga premium, custom stage art, & tata cahaya dramatis';
+            }
+
+            // Info Dokumentasi
+            let docDesc = 'Teaser cinematic, album hard-cover, & drone coverage';
+            if (state.priority === 'cinema') {
+                docDesc = 'Same-day edit (SDE), multi-cam cinema, drone, & fine-art album';
+            }
+
+            // Info Rias & Busana
+            let muaDesc = '2 Busana akad/resepsi, rias orang tua & 4 buku tamu';
+            if (state.venue === 'pendopo') {
+                muaDesc = 'Busana adat lengkap, paes/suntiang, rias orang tua & keluarga';
+            }
+
+            // Info Kontingensi
+            let contingencyDesc = 'Izin keramaian, over-time venue, & tak terduga hari-H';
+            if (state.venue === 'garden') {
+                contingencyDesc = 'Antisipasi cuaca (pawang/tenda darurat), genset, & izin lokasi';
+            }
+
+            return {
+                catering_venue: cateringDesc,
+                decoration: decorDesc,
+                wo_service: `${crewInfo}, rundown kurasi, & technical meeting`,
+                documentation: docDesc,
+                mua_attire: muaDesc,
+                contingency: contingencyDesc
+            };
+        }
+
+        // =========================================================================
+        // 3. UTILITAS FORMAT RUPIAH & RENDER UI
+        // =========================================================================
+        function formatRupiah(amount) {
+            return 'Rp ' + Math.round(amount).toLocaleString('id-ID');
+        }
+
+        function formatNumberOnly(amount) {
+            return Math.round(amount).toLocaleString('id-ID');
+        }
+
+        function renderApp() {
+            const { weights, scaleName } = calculateAllocationWeights();
+            const descriptions = getDynamicDescriptions();
+
+            // Update Header Anggaran & Kapasitas Tamu
+            document.getElementById('totalBudgetDisplay').textContent = formatRupiah(state.totalBudget);
+            document.getElementById('guestCountDisplay').textContent = `${state.guests.toLocaleString('id-ID')} Tamu`;
+
+            // Cek Kelayakan Anggaran (Feasibility Alert halus jika < Rp 120.000 per tamu)
+            const budgetPerGuest = state.guests > 0 ? state.totalBudget / state.guests : 0;
+            const feasibilityBanner = document.getElementById('feasibilityBanner');
+            const feasibilityText = document.getElementById('feasibilityText');
+
+            if (state.totalBudget > 0 && budgetPerGuest < 120000) {
+                const recommendedMin = state.guests * 150000;
+                feasibilityBanner.classList.remove('hidden');
+                feasibilityText.innerHTML = `<strong>Catatan Kelayakan Anggaran:</strong> Rasio anggaran saat ini sekitar <strong>${formatRupiah(budgetPerGuest)}/tamu</strong>. Untuk ${state.guests.toLocaleString('id-ID')} tamu dengan konsep pilihan Anda, anggaran ideal disarankan mulai dari <strong>${formatRupiah(recommendedMin)}</strong> atau sesuaikan kapasitas undangan.`;
+            } else {
+                feasibilityBanner.classList.add('hidden');
+            }
+
+            // Render Stacked Progress Bar, Legend, dan 6 Kartu Rincian
+            const stackedBarEl = document.getElementById('stackedBar');
+            const barLegendEl = document.getElementById('barLegend');
+            const cardsContainerEl = document.getElementById('categoryCardsContainer');
+
+            let barHTML = '';
+            let legendHTML = '';
+            let cardsHTML = '';
+
+            CATEGORIES_META.forEach((cat) => {
+                const pct = weights[cat.id];
+                const nominal = (state.totalBudget * pct) / 100;
+
+                // Segmen Progress Bar
+                barHTML += `
+                    <div 
+                        style="width: ${pct}%; background-color: ${cat.color};" 
+                        class="h-full first:rounded-l-full last:rounded-r-full transition-all duration-300 ease-out"
+                        title="${cat.title}: ${pct.toFixed(1)}% (${formatRupiah(nominal)})"
+                    ></div>
+                `;
+
+                // Legenda
+                legendHTML += `
+                    <div class="inline-flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${cat.color};"></span>
+                        <span>${cat.shortName}</span>
+                    </div>
+                `;
+
+                // Kartu Rincian Kategori
+                cardsHTML += `
+                    <article class="bg-earth-pastel hover:bg-earth-pastelHover transition-colors rounded-2xl p-4 sm:px-6 sm:py-4.5 flex items-center justify-between gap-4 border border-transparent hover:border-earth-border/80">
+                        <!-- Kiri: Ikon Bulat + Judul & Deskripsi -->
+                        <div class="flex items-center gap-3.5 sm:gap-4 min-w-0">
+                            <div class="w-11 h-11 rounded-full bg-earth-iconBg text-earth-dark flex items-center justify-center shrink-0">
+                                ${cat.icon}
+                            </div>
+                            <div class="min-w-0">
+                                <h3 class="text-sm sm:text-[15.5px] font-bold text-earth-textMain truncate">
+                                    ${cat.title}
+                                </h3>
+                                <p class="text-xs text-earth-textMuted mt-0.5 line-clamp-2 sm:line-clamp-1">
+                                    ${descriptions[cat.id]}
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Kanan: Persentase & Nominal Rupiah -->
+                        <div class="text-right shrink-0">
+                            <span class="block text-xs font-semibold text-earth-textMuted mb-0.5">
+                                ${pct.toFixed(1)}%
+                            </span>
+                            <span class="block text-base sm:text-[19px] font-bold text-earth-textMain tracking-tight">
+                                ${formatRupiah(nominal)}
+                            </span>
+                        </div>
+                    </article>
+                `;
+            });
+
+            stackedBarEl.innerHTML = barHTML;
+            barLegendEl.innerHTML = legendHTML;
+            cardsContainerEl.innerHTML = cardsHTML;
+
+            // Update Footer Badge Ringkasan Parameter
+            const venueLabels = { ballroom: 'Ballroom', pendopo: 'Pendopo', garden: 'Garden' };
+            const priorityLabels = { culinary: 'Kuliner Unggul', artistry: 'Kemewahan Seni', cinema: 'Sinematografi' };
+            document.getElementById('activeConfigBadge').textContent = 
+                `Profil: ${scaleName} (${state.guests.toLocaleString('id-ID')} Tamu) • ${venueLabels[state.venue]} • ${priorityLabels[state.priority]}`;
+        }
+
+        // =========================================================================
+        // 4. EVENT LISTENERS INTERAKTIF
+        // =========================================================================
+        const budgetInput = document.getElementById('budgetInput');
+        const presetButtons = document.querySelectorAll('.preset-btn');
+        const guestSlider = document.getElementById('guestSlider');
+        const venueButtons = document.querySelectorAll('.venue-btn');
+        const priorityButtons = document.querySelectorAll('.priority-btn');
+
+        function syncPresetButtons(activeAmount) {
+            presetButtons.forEach((btn) => {
+                const btnAmount = parseInt(btn.getAttribute('data-amount'), 10);
+                if (btnAmount === activeAmount) {
+                    btn.classList.remove('bg-earth-pastel', 'text-earth-textMuted', 'hover:bg-earth-pastelHover');
+                    btn.classList.add('active', 'bg-earth-dark', 'text-white', 'shadow-xs');
+                } else {
+                    btn.classList.remove('active', 'bg-earth-dark', 'text-white', 'shadow-xs');
+                    btn.classList.add('bg-earth-pastel', 'text-earth-textMuted', 'hover:bg-earth-pastelHover');
+                }
+            });
+        }
+
+        // Input Anggaran Manual
+        budgetInput.addEventListener('input', (e) => {
+            const rawDigits = e.target.value.replace(/\D/g, '');
+            const numericValue = rawDigits ? parseInt(rawDigits, 10) : 0;
+            state.totalBudget = numericValue;
+            e.target.value = numericValue > 0 ? formatNumberOnly(numericValue) : '';
+            syncPresetButtons(numericValue);
+            renderApp();
+        });
+
+        // Tombol Preset Cepat (Rp 50 Jt, Rp 100 Jt, Rp 120 Jt, Rp 250 Jt)
+        presetButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const amount = parseInt(btn.getAttribute('data-amount'), 10);
+                state.totalBudget = amount;
+                budgetInput.value = formatNumberOnly(amount);
+                syncPresetButtons(amount);
+                renderApp();
+            });
+        });
+
+        // Slider Kapasitas Undangan (100 - 1.200)
+        guestSlider.addEventListener('input', (e) => {
+            state.guests = parseInt(e.target.value, 10);
+            renderApp();
+        });
+
+        // Pilihan Karakteristik Ruang & Venue (Ballroom / Pendopo / Garden)
+        venueButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                venueButtons.forEach((b) => {
+                    b.classList.remove('active', 'bg-earth-peach');
+                    b.classList.add('bg-earth-pastel', 'hover:bg-earth-pastelHover');
+                });
+                btn.classList.remove('bg-earth-pastel', 'hover:bg-earth-pastelHover');
+                btn.classList.add('active', 'bg-earth-peach');
+                state.venue = btn.getAttribute('data-venue');
+                renderApp();
+            });
+        });
+
+        // Pilihan Fokus Pengalaman & Prioritas (Kuliner Unggul / Kemewahan Seni / Sinematografi)
+        priorityButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                priorityButtons.forEach((b) => {
+                    b.classList.remove('active', 'bg-earth-dark', 'text-white', 'shadow-xs');
+                    b.classList.add('bg-earth-pastel', 'hover:bg-earth-pastelHover', 'text-earth-textMain');
+                    b.querySelectorAll('span')[1].classList.remove('text-white/80');
+                    b.querySelectorAll('span')[1].classList.add('text-earth-textMuted');
+                });
+                btn.classList.remove('bg-earth-pastel', 'hover:bg-earth-pastelHover', 'text-earth-textMain');
+                btn.classList.add('active', 'bg-earth-dark', 'text-white', 'shadow-xs');
+                btn.querySelectorAll('span')[1].classList.remove('text-earth-textMuted');
+                btn.querySelectorAll('span')[1].classList.add('text-white/80');
+                state.priority = btn.getAttribute('data-priority');
+                renderApp();
+            });
+        });
+
+        // Tombol Unduh Rincian PDF
+        document.getElementById('btnDownloadPdf').addEventListener('click', () => {
+            window.print();
+        });
+
+        // =========================================================================
+        // 5. MODAL PENCOCOKAN PAKET WO
+        // =========================================================================
+        const packageModal = document.getElementById('packageModal');
+        const btnFindPackage = document.getElementById('btnFindPackage');
+        const closeModalBtn = document.getElementById('closeModalBtn');
+        const modalCloseFooterBtn = document.getElementById('modalCloseFooterBtn');
+        const modalPrintBtn = document.getElementById('modalPrintBtn');
+
+        function openPackageModal() {
+            const { weights, scaleName } = calculateAllocationWeights();
+            const cateringBudget = (state.totalBudget * weights.catering_venue) / 100;
+            const decorBudget = (state.totalBudget * weights.decoration) / 100;
+            const docBudget = (state.totalBudget * weights.documentation) / 100;
+            const contingencyBudget = (state.totalBudget * weights.contingency) / 100;
+
+            const venueNames = { ballroom: 'Ballroom Indoor', pendopo: 'Pendopo Adat', garden: 'Garden Open-Air' };
+            const priorityNames = {
+                culinary: 'Fokus Kuliner Unggul',
+                artistry: 'Fokus Kemewahan Seni',
+                cinema: 'Fokus Sinematografi'
+            };
+
+            let tierName = 'Paket Silver Intimate All-In';
+            if (state.totalBudget >= 250000000) {
+                tierName = `Paket Royal ${venueNames[state.venue]} Signature`;
+            } else if (state.totalBudget >= 100000000) {
+                tierName = `Paket Gold ${venueNames[state.venue]} Executive`;
+            }
+
+            document.getElementById('modalTitle').textContent = tierName;
+            document.getElementById('modalParamBadge').textContent = `${state.guests.toLocaleString('id-ID')} Tamu • ${venueNames[state.venue]}`;
+            document.getElementById('modalBudgetText').textContent = formatRupiah(state.totalBudget);
+
+            const perPaxEstimate = state.guests > 0 ? Math.floor((cateringBudget * 0.75) / state.guests) : 0;
+
+            document.getElementById('modalSpecsList').innerHTML = `
+                <li class="flex items-start gap-2.5">
+                    <span class="text-earth-dark font-bold mt-0.5">✓</span>
+                    <span><strong>Alokasi Katering & ${venueNames[state.venue]} (${weights.catering_venue.toFixed(1)}%):</strong> Senilai <strong>${formatRupiah(cateringBudget)}</strong> untuk ${state.guests.toLocaleString('id-ID')} tamu (estimasi menu ±${formatRupiah(perPaxEstimate)}/pax di luar sewa tempat).</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="text-earth-dark font-bold mt-0.5">✓</span>
+                    <span><strong>Kurasi ${priorityNames[state.priority]}:</strong> Bobot prioritas telah dioptimalkan pada pos ${state.priority === 'culinary' ? 'Katering' : state.priority === 'artistry' ? `Dekorasi (${formatRupiah(decorBudget)})` : `Dokumentasi (${formatRupiah(docBudget)})`}.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="text-earth-dark font-bold mt-0.5">✓</span>
+                    <span><strong>Manajemen WO Skala ${scaleName}:</strong> Pendampingan penuh sejak H-3 bulan beserta tim lapangan terlatih sesuai kapasitas ${state.guests.toLocaleString('id-ID')} undangan.</span>
+                </li>
+                <li class="flex items-start gap-2.5">
+                    <span class="text-earth-dark font-bold mt-0.5">✓</span>
+                    <span><strong>Proteksi Kontingensi (${weights.contingency.toFixed(1)}%):</strong> Dana cadangan <strong>${formatRupiah(contingencyBudget)}</strong> diamankan untuk biaya tak terduga hari-H.</span>
+                </li>
+            `;
+
+            packageModal.classList.remove('hidden');
+            packageModal.classList.add('flex');
+        }
+
+        function closePackageModal() {
+            packageModal.classList.add('hidden');
+            packageModal.classList.remove('flex');
+        }
+
+        btnFindPackage.addEventListener('click', openPackageModal);
+        closeModalBtn.addEventListener('click', closePackageModal);
+        modalCloseFooterBtn.addEventListener('click', closePackageModal);
+        packageModal.addEventListener('click', (e) => {
+            if (e.target === packageModal) closePackageModal();
+        });
+        modalPrintBtn.addEventListener('click', () => {
+            closePackageModal();
+            setTimeout(() => window.print(), 150);
+        });
+
+        // Render awal saat halaman dibuka
+        renderApp();
+    </script>
+</body>
+</html>

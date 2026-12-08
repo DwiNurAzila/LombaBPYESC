@@ -14,7 +14,8 @@
         </div>
 
         <div class="bg-white rounded-3xl p-6 lg:p-8 shadow-sm border border-gray-100">
-            <form action="{{ route('vendor.packages.store') }}" method="POST" class="space-y-5">
+            <!-- PENTING: enctype="multipart/form-data" -->
+            <form action="{{ route('vendor.packages.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
                 @csrf
                 
                 <!-- Nama & Deskripsi -->
@@ -71,6 +72,14 @@
                             <span class="text-sm text-gray-700">Dokumentasi</span>
                         </label>
                     </div>
+                </div>
+
+                <!-- Upload Gambar -->
+                <div class="pt-4 border-t border-gray-100">
+                    <label class="text-xs font-semibold text-darkbrown block mb-1">Gambar Cover Paket (Opsional)</label>
+                    <input type="file" name="cover_image" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-peach file:text-darkbrown hover:file:bg-peach/80 transition-all border border-gray-200 rounded-xl p-1.5">
+                    <p class="text-[10px] text-muted mt-1">Format: JPG, PNG, WEBP. Maksimal 2MB.</p>
+                    @error('cover_image') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
                 </div>
 
                 <div class="pt-4 border-t border-gray-100 flex justify-end">

@@ -9,25 +9,28 @@ use Symfony\Component\HttpFoundation\Response;
 
 class RedirectIfAuthenticated
 {
-    /**
-     * Handle an incoming request.
-     *
-     * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
-     */
     public function handle(Request $request, Closure $next): Response
     {
-        // Cek apakah user sudah login
         if (Auth::check()) {
-            $role = Auth::user()->role;
+            $user = Auth::user();
 
-            // Arahkan ke dashboard yang sesuai berdasarkan role
-            if ($role === 'vendor') {
-                return redirect()->route('vendor.dashboard');
-            } elseif ($role === 'admin') {
-                return redirect()->route('admin.dashboard');
-            } else {
-                return redirect()->route('pelanggan.dashboard');
+            if ($user->isSuspended()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return $next($request);
             }
+
+            if ($user->isVendor()) {
+                return redirect()->route('vendor.dashboard');
+            }
+
+            if ($user->isAdmin()) {
+                return redirect()->route('admin.dashboard');
+            }
+
+            return redirect()->route('home');
         }
 
         return $next($request);

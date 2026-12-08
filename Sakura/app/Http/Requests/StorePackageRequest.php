@@ -8,9 +8,7 @@ class StorePackageRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Hanya vendor yang sudah approved yang bisa membuat paket
-        // (Middleware sudah menangani ini, tapi kita tambahkan pengaman ganda)
-        return $this->user()->role === 'vendor' && $this->user()->vendor->isApproved();
+        return $this->user()?->isVendor() && ($this->user()->vendorProfile?->isApproved() ?? false);
     }
 
     public function rules(): array
@@ -25,6 +23,7 @@ class StorePackageRequest extends FormRequest
             'has_catering' => 'boolean',
             'has_decoration' => 'boolean',
             'has_documentation' => 'boolean',
+            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];
     }
 }

@@ -61,7 +61,7 @@
                     <img src="https://images.unsplash.com/photo-1511285560929-80b456fea0bc?q=80&w=200&auto=format&fit=crop" alt="Vendor" class="w-full h-full object-cover">
                 </div>
                 <div>
-                    <p class="font-serif italic text-xs lg:text-sm text-darkbrown leading-snug">"Sejak bergabung di TemulHati, rasio konversi konsultasi kami meningkat signifikan dengan calon pengantin yang sudah siap secara anggaran."</p>
+                    <p class="font-serif italic text-xs lg:text-sm text-darkbrown leading-snug">"Sejak bergabung di Sakura, rasio konversi konsultasi kami meningkat signifikan dengan calon pengantin yang sudah siap secara anggaran."</p>
                     <p class="text-[9px] lg:text-[10px] text-muted mt-2">Sekar Jagad Wedding Organizer • Yogyakarta</p>
                 </div>
             </div>
@@ -136,14 +136,15 @@
             <!-- TOMBOL TESTING (Hanya muncul di local) -->
             @if(app()->environment('local'))
             <div class="mt-4 pt-4 border-t border-dashed border-gray-300 shrink-0">
-                <p class="text-[10px] text-center text-gray-400 mb-2 uppercase tracking-widest">Testing Tools</p>
+                <p class="text-[10px] text-center text-gray-400 mb-2 uppercase tracking-widest">Demo Akun (Local Testing)</p>
                 <div class="flex flex-col gap-2">
-                    <button type="button" onclick="autoFillLogin('vendor')" class="w-full bg-blue-50 text-blue-600 border border-blue-200 hover:bg-blue-100 text-xs font-medium py-2 rounded-lg transition-colors flex justify-center items-center gap-2">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                        Auto-Fill Akun Vendor
+                    <button type="button" onclick="autoFillLogin('vendor_approved')" class="w-full bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 text-xs font-medium py-2 rounded-lg transition-colors">
+                        Auto-Fill Vendor (Approved)
                     </button>
-                    <button type="button" onclick="autoFillLogin('admin')" class="w-full bg-purple-50 text-purple-600 border border-purple-200 hover:bg-purple-100 text-xs font-medium py-2 rounded-lg transition-colors flex justify-center items-center gap-2">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                    <button type="button" onclick="autoFillLogin('vendor_pending')" class="w-full bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 text-xs font-medium py-2 rounded-lg transition-colors">
+                        Auto-Fill Vendor (Pending)
+                    </button>
+                    <button type="button" onclick="autoFillLogin('admin')" class="w-full bg-purple-50 text-purple-600 border border-purple-200 hover:bg-purple-100 text-xs font-medium py-2 rounded-lg transition-colors">
                         Auto-Fill Akun Admin
                     </button>
                 </div>

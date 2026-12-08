@@ -20,28 +20,27 @@ class Package extends Model
         'has_catering',
         'has_decoration',
         'has_documentation',
+        'is_taken_down',
+        'takedown_reason',
     ];
 
-    // Casting boolean agar otomatis jadi true/false di Laravel
     protected $casts = [
         'has_catering' => 'boolean',
         'has_decoration' => 'boolean',
         'has_documentation' => 'boolean',
+        'is_taken_down' => 'boolean',
     ];
 
-    // Relasi: Package milik satu Vendor
     public function vendor()
     {
-        return $this->belongsTo(Vendor::class);
+        return $this->belongsTo(VendorProfile::class, 'vendor_id');
     }
 
-    // Relasi: Package punya banyak foto di Gallery
     public function galleries()
     {
         return $this->hasMany(PackageGallery::class);
     }
 
-    // Relasi: Package bisa dipesan berkali-kali di tabel Booking
     public function bookings()
     {
         return $this->hasMany(Booking::class);

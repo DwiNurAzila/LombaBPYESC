@@ -4,68 +4,93 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard Pengantin - Sakura')</title>
+    <title>@yield('title', 'Sakura - Wedding Companion')</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 </head>
-<body class="bg-cream font-sans text-textdark min-h-screen flex">
+<body class="bg-white font-sans text-textdark min-h-screen flex flex-col">
 
-    <!-- Sidebar Desktop (Kiri) -->
-    <aside class="hidden lg:flex flex-col w-64 bg-white border-r border-gray-200 min-h-screen sticky top-0 h-screen">
-        <div class="h-20 flex items-center px-6 border-b border-gray-100">
-            <div class="text-2xl font-serif font-semibold text-darkbrown">Sakura</div>
-        </div>
-        
-        <div class="p-4 flex-1">
-            <div class="bg-peach/50 rounded-xl p-4 mb-6">
-                <p class="text-xs text-muted mb-1">Masuk sebagai:</p>
-                <p class="text-sm font-semibold text-darkbrown truncate">{{ Auth::user()->couple_name ?? Auth::user()->name }}</p>
-                <span class="inline-block mt-2 bg-white text-[10px] px-2 py-0.5 rounded-full text-brown font-medium border border-brown/20">Calon Pengantin</span>
+    <!-- Navbar -->
+    <header class="w-full bg-cream border-b border-brown/10 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8 h-20 flex items-center justify-between">
+            <!-- Logo -->
+            <div class="flex items-center gap-2">
+                <div class="w-10 h-10 overflow-hidden rounded-md flex items-center justify-center bg-white shadow-sm border border-gray-100">
+                    <img src="{{ asset('images/logos/logo-sakura.jpeg') }}" alt="Logo Sakura" class="w-[150%] h-[150%] object-cover object-top">
+                </div>
+                <div class="text-xl font-serif font-semibold text-darkbrown leading-tight">Sakura<span class="block text-[9px] font-sans font-normal tracking-widest text-muted uppercase">Wedding Companion</span></div>
             </div>
-            
-            <nav class="space-y-1">
-                <a href="{{ route('pelanggan.dashboard') }}" class="flex items-center gap-3 px-4 py-3 bg-cream text-darkbrown font-medium rounded-xl text-sm transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                    Dashboard
-                </a>
-                <!-- Placeholder menu lain -->
-                <span class="flex items-center gap-3 px-4 py-3 text-muted text-sm cursor-not-allowed opacity-50">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 7h6m-6 4h6m-6 4h6M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
-                    Kalkulator Anggaran (Segera)
-                </span>
-                <span class="flex items-center gap-3 px-4 py-3 text-muted text-sm cursor-not-allowed opacity-50">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
-                    Cari Vendor (Segera)
-                </span>
-            </nav>
-        </div>
 
-        <div class="p-4 border-t border-gray-100">
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="flex items-center gap-3 px-4 py-3 w-full text-red-500 hover:bg-red-50 rounded-xl text-sm font-medium transition-colors">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
-                    Keluar
-                </button>
-            </form>
+            <!-- Menu Tengah -->
+            <nav class="hidden lg:flex items-center gap-8 text-sm font-medium text-muted">
+                <a href="#" class="text-darkbrown border-b-2 border-brown pb-1">Beranda</a>
+                <a href="#" class="hover:text-darkbrown transition-colors">Kalkulator Anggaran</a>
+                <a href="#" class="hover:text-darkbrown transition-colors">Jelajahi Vendor</a>
+                <a href="#" class="hover:text-darkbrown transition-colors">Inspirasi</a>
+                <a href="#" class="hover:text-darkbrown transition-colors">Tentang Kami</a>
+            </nav>
+
+            <!-- Profil Kanan -->
+            <div class="flex items-center gap-4">
+                @auth
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-peach flex items-center justify-center text-brown font-bold text-sm border border-brown/20">
+                            {{ substr(Auth::user()->name, 0, 2) }}
+                        </div>
+                        <div class="hidden md:block">
+                            <p class="text-sm font-semibold text-darkbrown leading-tight">{{ Auth::user()->couple_name ?? Auth::user()->name }}</p>
+                            <form method="POST" action="{{ route('logout') }}" class="inline">
+                                @csrf
+                                <button type="submit" class="text-[10px] text-muted hover:text-red-500">Keluar</button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <a href="{{ route('login') }}" class="text-sm font-medium text-darkbrown hover:text-brown">Masuk</a>
+                    <a href="{{ route('register') }}" class="bg-brown hover:bg-darkbrown text-white text-sm font-medium py-2 px-5 rounded-lg transition-all">Daftar</a>
+                @endauth
+            </div>
         </div>
-    </aside>
+    </header>
 
     <!-- Konten Utama -->
-    <div class="flex-1 flex flex-col min-w-0">
-        <!-- Topbar Mobile -->
-        <header class="lg:hidden bg-white border-b border-gray-200 h-16 flex items-center justify-between px-4 sticky top-0 z-50">
-            <div class="text-xl font-serif font-semibold text-darkbrown">Sakura</div>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button type="submit" class="text-red-500 text-sm font-medium">Keluar</button>
-            </form>
-        </header>
+    <main class="flex-1 w-full">
+        @yield('content')
+    </main>
 
-        <main class="flex-1 p-4 lg:p-8 w-full max-w-7xl mx-auto">
-            @yield('content')
-        </main>
-    </div>
+    <!-- Footer -->
+    <footer class="bg-cream border-t border-brown/10 pt-16 pb-8">
+        <div class="max-w-7xl mx-auto px-4 lg:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+                <div class="md:col-span-2">
+                    <div class="text-3xl font-serif font-semibold text-darkbrown mb-4">Sakura</div>
+                    <p class="text-sm text-muted leading-relaxed max-w-sm">
+                        Lorem ipsum dolor sit amet, consectetur adipiscing elit. Morbi in rutrum dolor, id mollis orci. Praesent eget mi ullamcorper, mattis ipsum ut, tempus sem. Vivamus rhoncus id lacus eu auctor.
+                    </p>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold tracking-wider text-darkbrown uppercase mb-4">Eksplorasi</h4>
+                    <ul class="space-y-2 text-sm text-muted">
+                        <li><a href="#" class="hover:text-brown">Katalog Vendor</a></li>
+                        <li><a href="#" class="hover:text-brown">Matriks Paket</a></li>
+                        <li><a href="#" class="hover:text-brown">Simulasi Real-Time</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold tracking-wider text-darkbrown uppercase mb-4">Dukungan</h4>
+                    <ul class="space-y-2 text-sm text-muted">
+                        <li><a href="#" class="hover:text-brown">Konseling Kurator</a></li>
+                        <li><a href="#" class="hover:text-brown">Pusat Bantuan</a></li>
+                        <li>Senin - Sabtu, 09:00-18:00 WIB</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-8 border-t border-brown/10 flex flex-col md:flex-row justify-between items-center gap-4 text-[11px] text-muted">
+                <p>&copy; 2026 SAKURA Research. Hak Cipta Dilindungi Undang-Undang. Data komparasi vendor diperbarui secara berkala melalui audit independen.</p>
+                <p>Kompensasi komisi vendor 0% tanpa mark-up terselubung.</p>
+            </div>
+        </div>
+    </footer>
 
 </body>
 </html>

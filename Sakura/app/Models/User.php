@@ -4,9 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Notifications\Notifiable;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
@@ -21,10 +22,17 @@ class User extends Authenticatable
         'password',
         'whatsapp',
         'role',
+        'status',
         'couple_name',
         'event_date',
         'position',
+        'email_verified_at',
     ];
+
+    public function sendPasswordResetNotification($token): void
+    {
+        $this->notify(new \App\Notifications\ResetPasswordNotification($token));
+    }
 
     /**
      * The attributes that should be hidden for serialization.
@@ -49,25 +57,50 @@ class User extends Authenticatable
         ];
     }
 
+    public function isSuspended(): bool
+    {
+        return $this->status === 'suspended';
+    }
+
+    public function isPelanggan(): bool
+    {
+        return in_array($this->role, ['pelanggan', 'pengantin'], true);
+    }
+
+    public function isVendor(): bool
+    {
+        return $this->role === 'vendor';
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
     // ==========================================
     // RELASI ANTAR TABEL
     // ==========================================
 
-    /**
-     * Relasi untuk Vendor (One-to-One).
-     * Hanya user dengan role 'vendor' yang memiliki data di sini.
-     */
-    public function vendor()
+    public function vendorProfile()
     {
-        return $this->hasOne(Vendor::class);
+        return $this->hasOne(VendorProfile::class, 'user_id');
     }
 
     /**
-     * Relasi untuk Pengantin (One-to-Many).
-     * User (pengantin) bisa melakukan banyak booking.
+     * Alias untuk kompatibilitas dengan kode lama yang memanggil $user->vendor.
      */
+    public function vendor()
+    {
+        return $this->hasOne(VendorProfile::class, 'user_id');
+    }
+
     public function bookings()
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function reviewedVerifications()
+    {
+        return $this->hasMany(VendorVerification::class, 'reviewed_by');
     }
 }

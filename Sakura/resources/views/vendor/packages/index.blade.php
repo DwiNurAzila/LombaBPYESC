@@ -22,14 +22,26 @@
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @forelse($packages as $package)
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 flex flex-col justify-between hover:shadow-md transition-shadow">
-            <div>
+        <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex flex-col justify-between hover:shadow-md transition-shadow">
+            
+            <!-- Gambar Cover -->
+            @if($package->galleries->first())
+                <div class="h-44 w-full overflow-hidden">
+                    <img src="{{ Storage::url($package->galleries->first()->file_path) }}" alt="{{ $package->name }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-500">
+                </div>
+            @else
+                <div class="h-44 w-full bg-gray-100 flex items-center justify-center">
+                    <span class="text-xs text-gray-400">Tidak ada gambar cover</span>
+                </div>
+            @endif
+
+            <div class="p-5 flex-1 flex flex-col">
                 <div class="flex justify-between items-start mb-3">
                     <div>
                         <h3 class="font-serif text-lg text-darkbrown">{{ $package->name }}</h3>
                         <p class="text-[10px] text-muted tracking-wider uppercase">{{ $package->location }}</p>
                     </div>
-                    <div class="bg-peach text-brown text-[10px] font-bold px-2 py-1 rounded-md">
+                    <div class="bg-peach text-brown text-[10px] font-bold px-2 py-1 rounded-md whitespace-nowrap">
                         {{ $package->duration_hours }} Jam
                     </div>
                 </div>
@@ -47,24 +59,24 @@
                     </div>
                 </div>
 
-                <div class="flex flex-wrap gap-1.5 mb-4">
+                <div class="flex flex-wrap gap-1.5 mb-4 mt-auto">
                     @if($package->has_catering) <span class="bg-green-50 text-green-700 text-[9px] px-2 py-0.5 rounded border border-green-200">Katering</span> @endif
                     @if($package->has_decoration) <span class="bg-blue-50 text-blue-700 text-[9px] px-2 py-0.5 rounded border border-blue-200">Dekorasi</span> @endif
                     @if($package->has_documentation) <span class="bg-purple-50 text-purple-700 text-[9px] px-2 py-0.5 rounded border border-purple-200">Dokumentasi</span> @endif
                 </div>
-            </div>
 
-            <div class="pt-3 border-t border-gray-100 flex gap-2">
-                <a href="{{ route('vendor.packages.edit', $package->id) }}" class="flex-1 bg-white border border-gray-200 hover:border-brown text-darkbrown text-xs font-medium py-2 rounded-lg text-center transition-colors">
-                    Edit
-                </a>
-                <form action="{{ route('vendor.packages.destroy', $package->id) }}" method="POST" class="flex-1" onsubmit="return confirm('Apakah Anda yakin ingin menghapus paket ini?');">
-                    @csrf
-                    @method('DELETE')
-                    <button type="submit" class="w-full bg-white border border-red-200 hover:border-red-500 hover:text-red-600 text-red-500 text-xs font-medium py-2 rounded-lg text-center transition-colors">
-                        Hapus
-                    </button>
-                </form>
+                <div class="pt-3 border-t border-gray-100 flex gap-2">
+                    <a href="{{ route('vendor.packages.edit', $package->id) }}" class="flex-1 bg-white border border-gray-200 hover:border-brown text-darkbrown text-xs font-medium py-2 rounded-lg text-center transition-colors">
+                        Edit
+                    </a>
+                    <form action="{{ route('vendor.packages.destroy', $package->id) }}" method="POST" class="flex-1" onsubmit="return confirm('Apakah Anda yakin ingin menghapus paket ini?');">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="w-full bg-white border border-red-200 hover:border-red-500 hover:text-red-600 text-red-500 text-xs font-medium py-2 rounded-lg text-center transition-colors">
+                            Hapus
+                        </button>
+                    </form>
+                </div>
             </div>
         </div>
         @empty

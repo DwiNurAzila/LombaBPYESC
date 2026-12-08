@@ -8,9 +8,7 @@ class UpdatePackageRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        // Otorisasi edit/hapus ditangani oleh PackagePolicy, 
-        // tapi kita pastikan user adalah vendor yang approved
-        return $this->user()->role === 'vendor' && $this->user()->vendor->isApproved();
+        return $this->user()?->isVendor() && ($this->user()->vendorProfile?->isApproved() ?? false);
     }
 
     public function rules(): array
@@ -25,6 +23,7 @@ class UpdatePackageRequest extends FormRequest
             'has_catering' => 'boolean',
             'has_decoration' => 'boolean',
             'has_documentation' => 'boolean',
+            'cover_image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
         ];
     }
 }

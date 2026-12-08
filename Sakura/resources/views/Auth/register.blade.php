@@ -187,7 +187,7 @@
                 <div class="flex items-start gap-2 pt-1">
                     <input type="checkbox" name="terms" id="terms" class="mt-0.5 rounded border-gray-300 text-brown focus:ring-brown/30">
                     <label for="terms" class="text-[10px] text-muted leading-relaxed cursor-pointer">
-                        Saya setuju dengan Ketentuan Layanan & Kebijakan Privasi TemulHati untuk perlindungan data pra-nikah saya.
+                        Saya setuju dengan Ketentuan Layanan & Kebijakan Privasi Sakura untuk perlindungan data pra-nikah saya.
                     </label>
                 </div>
 
@@ -197,7 +197,7 @@
             </form>
 
             <p class="text-center text-xs text-muted mt-4 shrink-0">
-                Sudah punya akun? <a href="{{ url('/login') }}" class="text-brown font-medium hover:underline">Masuk di sini</a>
+                Sudah punya akun? <a href="{{ route('login') }}" class="text-brown font-medium hover:underline">Masuk di sini</a>
             </p>
 
         </section>

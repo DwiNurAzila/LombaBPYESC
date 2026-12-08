@@ -27,21 +27,10 @@
             <div class="text-2xl font-serif font-semibold text-darkbrown">Sakura</div>
         </div>
 
-        <!-- Tombol Kontekstual (Berubah sesuai halaman) -->
         <div>
-            @if(request()->is('login-vendor') || request()->is('register-vendor'))
-                <!-- Tampil jika sedang di halaman Vendor -->
-                <a href="{{ url('/login') }}" class="inline-flex items-center justify-center gap-2 bg-cream hover:bg-peach/50 border border-brown/30 hover:border-brown/60 text-darkbrown text-xs lg:text-sm font-medium px-4 py-2 lg:px-5 lg:py-2.5 rounded-full transition-all shadow-sm hover:shadow-md">
-                    Masuk Sebagai Pelanggan
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                </a>
-            @else
-                <!-- Tampil jika sedang di halaman Pelanggan (Login/Register) -->
-                <a href="{{ url('/login-vendor') }}" class="inline-flex items-center justify-center gap-2 bg-cream hover:bg-peach/50 border border-brown/30 hover:border-brown/60 text-darkbrown text-xs lg:text-sm font-medium px-4 py-2 lg:px-5 lg:py-2.5 rounded-full transition-all shadow-sm hover:shadow-md">
-                    Masuk sebagai Vendor
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/></svg>
-                </a>
-            @endif
+            <a href="{{ route('home') }}" class="inline-flex items-center justify-center gap-2 bg-cream hover:bg-peach/50 border border-brown/30 hover:border-brown/60 text-darkbrown text-xs lg:text-sm font-medium px-4 py-2 lg:px-5 lg:py-2.5 rounded-full transition-all shadow-sm hover:shadow-md">
+                Lihat Dashboard
+            </a>
         </div>
     </header>
 

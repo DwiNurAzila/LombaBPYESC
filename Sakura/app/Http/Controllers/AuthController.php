@@ -2,16 +2,21 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\VendorVerificationStatus;
 use App\Models\User;
+use App\Models\VendorProfile;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
     // ==========================================
-    // BAGIAN PELANGGAN (PENGANTIN)
+    // LOGIN TERPADU (PELANGGAN, VENDOR, ADMIN)
     // ==========================================
 
     public function showLoginPelanggan()
@@ -21,69 +26,8 @@ class AuthController extends Controller
 
     public function loginPelanggan(Request $request)
     {
-        $request->validate([
-            'login' => 'required|string',
-            'password' => 'required|string',
-        ]);
-
-        $fieldType = filter_var($request->login, FILTER_VALIDATE_EMAIL) ? 'email' : 'whatsapp';
-
-        $credentials = [
-            $fieldType => $request->login,
-            'password' => $request->password,
-        ];
-
-        if (Auth::attempt($credentials, $request->has('remember'))) {
-            $request->session()->regenerate();
-
-            if (Auth::user()->role !== 'pengantin') {
-                Auth::logout();
-                throw ValidationException::withMessages([
-                    'login' => 'Akun ini bukan akun calon pengantin. Silakan gunakan portal yang sesuai.',
-                ]);
-            }
-
-            return redirect()->intended(route('pelanggan.dashboard'));
-        }
-
-        throw ValidationException::withMessages([
-            'login' => 'Email/No. WhatsApp atau password salah.',
-        ]);
+        return $this->attemptUnifiedLogin($request);
     }
-
-    public function showRegisterPelanggan()
-    {
-        return view('Auth.register');
-    }
-
-    public function registerPelanggan(Request $request)
-    {
-        $request->validate([
-            'names' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
-            'whatsapp' => 'required|string|max:20',
-            'event_date' => 'nullable|string',
-            'password' => 'required|string|min:8|confirmed',
-        ]);
-
-        $user = User::create([
-            'name' => $request->names, 
-            'email' => $request->email,
-            'whatsapp' => $request->whatsapp,
-            'couple_name' => $request->names,
-            'event_date' => $request->event_date,
-            'password' => Hash::make($request->password),
-            'role' => 'pengantin',
-        ]);
-
-        Auth::login($user);
-
-        return redirect()->route('pelanggan.dashboard');
-    }
-
-    // ==========================================
-    // BAGIAN VENDOR WO & ADMIN
-    // ==========================================
 
     public function showLoginVendor()
     {
@@ -92,30 +36,92 @@ class AuthController extends Controller
 
     public function loginVendor(Request $request)
     {
+        return $this->attemptUnifiedLogin($request);
+    }
+
+    protected function attemptUnifiedLogin(Request $request)
+    {
         $credentials = $request->validate([
             'email' => 'required|email',
             'password' => 'required|string',
         ]);
 
-        if (Auth::attempt($credentials, $request->has('remember'))) {
+        $this->ensureNotThrottled($request);
+
+        if (Auth::attempt($credentials, $request->boolean('remember'))) {
+            $user = Auth::user();
+
+            if ($user->isSuspended()) {
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                throw ValidationException::withMessages([
+                    'email' => 'Akun Anda sedang dinonaktifkan (suspended). Silakan hubungi admin.',
+                ]);
+            }
+
+            RateLimiter::clear($this->throttleKey($request));
             $request->session()->regenerate();
 
-            if (Auth::user()->role === 'vendor') {
-                return redirect()->intended(route('vendor.dashboard'));
-            } elseif (Auth::user()->role === 'admin') {
+            if ($user->isAdmin()) {
                 return redirect()->intended(route('admin.dashboard'));
             }
 
-            Auth::logout();
-            throw ValidationException::withMessages([
-                'email' => 'Akun ini bukan akun vendor/admin. Silakan gunakan portal pelanggan.',
-            ]);
+            if ($user->isVendor()) {
+                return redirect()->intended(route('vendor.dashboard'));
+            }
+
+            return redirect()->intended(route('home'));
         }
 
+        RateLimiter::hit($this->throttleKey($request), 60);
         throw ValidationException::withMessages([
             'email' => 'Email atau password salah.',
         ]);
     }
+
+    // ==========================================
+    // REGISTRASI PELANGGAN
+    // ==========================================
+
+    public function showRegisterPelanggan()
+    {
+        return view('Auth.register');
+    }
+
+    public function registerPelanggan(Request $request)
+    {
+        $nameInput = $request->filled('name') ? 'name' : 'names';
+
+        $validated = $request->validate([
+            $nameInput => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email',
+            'whatsapp' => 'required|string|max:20',
+            'event_date' => 'nullable|string|max:50',
+            'password' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
+        ]);
+
+        $fullName = $validated[$nameInput];
+
+        User::create([
+            'name' => $fullName,
+            'email' => $validated['email'],
+            'whatsapp' => $validated['whatsapp'],
+            'couple_name' => $fullName,
+            'event_date' => $validated['event_date'] ?? null,
+            'password' => $validated['password'],
+            'role' => 'pelanggan',
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+
+        return redirect()->route('login')->with('status', 'Registrasi pelanggan berhasil! Silakan masuk dengan email dan password Anda.');
+    }
+
+    // ==========================================
+    // REGISTRASI VENDOR
+    // ==========================================
 
     public function showRegisterVendor()
     {
@@ -124,38 +130,101 @@ class AuthController extends Controller
 
     public function registerVendor(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'position' => 'required|string|max:255',
-            'email' => 'required|string|email|max:255|unique:users',
+            'company_name' => 'required|string|max:255',
+            'position' => 'nullable|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email',
             'whatsapp' => 'required|string|max:20',
-            'password' => 'required|string|min:8|confirmed',
+            'password' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
         ]);
 
-        $user = User::create([
-            'name' => $request->name,
-            'position' => $request->position,
-            'email' => $request->email,
-            'whatsapp' => $request->whatsapp,
-            'password' => Hash::make($request->password),
-            'role' => 'vendor',
-        ]);
+        DB::transaction(function () use ($validated) {
+            $user = User::create([
+                'name' => $validated['name'],
+                'position' => $validated['position'] ?? 'Owner',
+                'email' => $validated['email'],
+                'whatsapp' => $validated['whatsapp'],
+                'password' => $validated['password'],
+                'role' => 'vendor',
+                'status' => 'active',
+                'email_verified_at' => now(),
+            ]);
 
-        Auth::login($user);
+            VendorProfile::create([
+                'user_id' => $user->id,
+                'brand_name' => $validated['company_name'],
+                'business_whatsapp' => $validated['whatsapp'],
+                'verification_status' => VendorVerificationStatus::UNVERIFIED,
+            ]);
+        });
 
-        return redirect()->route('vendor.dashboard');
+        return redirect()->route('login')->with('status', 'Registrasi mitra vendor berhasil! Silakan masuk dan lengkapi Validasi Perusahaan.');
     }
 
     // ==========================================
-    // LOGOUT (DIPERBAIKI)
+    // RESET PASSWORD
     // ==========================================
+
+    public function showForgotPassword()
+    {
+        return view('Auth.forgot-password');
+    }
+
+    public function sendResetLink(Request $request)
+    {
+        $request->validate(['email' => 'required|email']);
+        Password::sendResetLink($request->only('email'));
+        return back()->with('status', 'Jika email terdaftar, kami kirim tautan reset.');
+    }
+
+    public function showResetPassword(Request $request, string $token)
+    {
+        return view('Auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'token' => 'required|string',
+            'email' => 'required|email',
+            'password' => ['required', 'string', 'min:8', 'max:128', 'confirmed'],
+        ]);
+
+        $status = Password::reset($data, function (User $user, string $password) {
+            $user->forceFill(['password' => $password, 'remember_token' => null])->save();
+            DB::table('sessions')->where('user_id', $user->getKey())->delete();
+        });
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()->route('login')->with('status', 'Password berhasil diubah.');
+        }
+
+        return back()->withErrors(['email' => 'Tautan reset tidak valid atau sudah kedaluwarsa.']);
+    }
+
+    // ==========================================
+    // LOGOUT
+    // ==========================================
+
     public function logout(Request $request)
     {
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        // Diarahkan ke halaman login, bukan ke root '/'
         return redirect()->route('login');
+    }
+
+    private function throttleKey(Request $request): string
+    {
+        return Str::transliterate(Str::lower($request->input('email', 'guest')) . '|' . $request->ip());
+    }
+
+    private function ensureNotThrottled(Request $request): void
+    {
+        if (RateLimiter::tooManyAttempts($this->throttleKey($request), 5)) {
+            throw ValidationException::withMessages(['email' => 'Email atau password salah.']);
+        }
     }
 }
