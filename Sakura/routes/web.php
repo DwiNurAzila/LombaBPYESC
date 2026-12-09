@@ -299,3 +299,5 @@ Route::middleware(['auth', 'active', 'role:admin'])->prefix('admin')->name('admi
 // LOGOUT
 // ==========================================
 Route::middleware(['maintenance', 'auth'])->post('/logout', [AuthController::class, 'logout'])->name('logout');
+Route::get('/cari-paket', [\App\Http\Controllers\PackageSearchController::class, 'index'])
+    ->name('packages.search');

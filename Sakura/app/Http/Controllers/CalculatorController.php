@@ -25,6 +25,8 @@ class CalculatorController extends Controller
             'budget' => 'required|integer|min:1000000',
             'venue_type' => 'required|in:indoor,outdoor',
             'guest_count' => 'required|integer|min:1|max:5000',
+            'focus' => 'nullable|array',
+            'focus.*' => 'string',
         ]);
 
         $budget = (int) $validated['budget'];
@@ -34,6 +36,20 @@ class CalculatorController extends Controller
         $positions = config("sakura_calculator.allocations.{$venueType}");
         $minPerGuest = (int) config('sakura_calculator.min_budget_per_guest', 150000);
 
+        // Fokus dana: hanya pos yang memang ada di config, dan bukan "other"
+        $focus = array_values(array_diff(
+            array_intersect($validated['focus'] ?? [], array_keys($positions)),
+            ['other']
+        ));
+
+        // Pos yang difokuskan diberi bobot lebih, lalu dinormalkan ke 100%
+        $multiplier = (float) config('sakura_calculator.focus_multiplier', 1.6);
+        $weights = [];
+        foreach ($positions as $key => $meta) {
+            $weights[$key] = $meta['percentage'] * (in_array($key, $focus, true) ? $multiplier : 1);
+        }
+        $totalWeight = array_sum($weights);
+
         $breakdown = [];
         $runningTotal = 0;
 
@@ -41,12 +57,13 @@ class CalculatorController extends Controller
             if ($key === 'other') {
                 continue;
             }
-            $amount = (int) floor($budget * ($meta['percentage'] / 100));
+            $amount = (int) floor($budget * $weights[$key] / $totalWeight);
             $runningTotal += $amount;
             $breakdown[$key] = [
                 'label' => $meta['label'],
-                'percentage' => $meta['percentage'],
+                'percentage' => round($weights[$key] / $totalWeight * 100, 1),
                 'amount' => $amount,
+                'is_focus' => in_array($key, $focus, true),
             ];
         }
 
@@ -55,8 +72,9 @@ class CalculatorController extends Controller
         $otherAmount = max(0, $budget - $runningTotal);
         $breakdown['other'] = [
             'label' => $otherMeta['label'],
-            'percentage' => $otherMeta['percentage'],
+            'percentage' => round($weights['other'] / $totalWeight * 100, 1),
             'amount' => $otherAmount,
+            'is_focus' => false,
         ];
 
         $budgetPerGuest = (int) floor($budget / $guestCount);
@@ -71,6 +89,7 @@ class CalculatorController extends Controller
             'budget_per_guest' => $budgetPerGuest,
             'min_budget_per_guest' => $minPerGuest,
             'warning' => $warning,
+            'focus' => $focus,
             'breakdown' => $breakdown,
         ];
 
@@ -108,7 +127,7 @@ class CalculatorController extends Controller
 
         foreach ($result['breakdown'] ?? [] as $item) {
             $lines[] = sprintf(
-                '- %-28s (%2d%%) : Rp %s',
+                '- %-28s (%4.1f%%) : Rp %s',
                 $item['label'],
                 $item['percentage'],
                 number_format($item['amount'], 0, ',', '.')

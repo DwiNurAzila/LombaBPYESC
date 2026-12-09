@@ -26,6 +26,14 @@
         </div>
     @endif
 
+    @php
+        $selectedVenue = old('venue_type', $latestLog->venue_type ?? 'indoor');
+        $posIndoor = $config['allocations']['indoor'] ?? [];
+        $posOutdoor = $config['allocations']['outdoor'] ?? [];
+        unset($posIndoor['other'], $posOutdoor['other']);
+        $checkedFocus = (array) old('focus', $latestResult['focus'] ?? []);
+    @endphp
+
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Form Input -->
         <div class="lg:col-span-5 bg-cream rounded-3xl p-6 border border-peach h-fit">
@@ -38,15 +46,40 @@
                 </div>
                 <div>
                     <label class="text-xs font-semibold text-darkbrown block mb-1">Tipe Tempat</label>
-                    <select name="venue_type" required class="w-full bg-white rounded-xl px-4 py-2.5 text-sm border border-gray-200">
-                        <option value="indoor" {{ old('venue_type', $latestLog->venue_type ?? 'indoor') === 'indoor' ? 'selected' : '' }}>Indoor (Gedung / Ballroom)</option>
-                        <option value="outdoor" {{ old('venue_type', $latestLog->venue_type ?? '') === 'outdoor' ? 'selected' : '' }}>Outdoor (Garden / Pantai)</option>
+                    <select name="venue_type" id="venue_type" required class="w-full bg-white rounded-xl px-4 py-2.5 text-sm border border-gray-200">
+                        <option value="indoor" {{ $selectedVenue === 'indoor' ? 'selected' : '' }}>Indoor (Gedung / Ballroom)</option>
+                        <option value="outdoor" {{ $selectedVenue === 'outdoor' ? 'selected' : '' }}>Outdoor (Garden / Pantai)</option>
                     </select>
                 </div>
                 <div>
                     <label class="text-xs font-semibold text-darkbrown block mb-1">Jumlah Tamu (Orang)</label>
                     <input type="number" name="guest_count" value="{{ old('guest_count', $latestLog->guest_count ?? 300) }}" min="1" max="5000" required class="w-full bg-white rounded-xl px-4 py-2.5 text-sm border border-gray-200">
                 </div>
+
+                <!-- Fokus Dana -->
+                <div>
+                    <label class="text-xs font-semibold text-darkbrown block mb-1">Dana ingin difokuskan ke mana?</label>
+                    <p class="text-[11px] text-muted mb-2">Pilih satu atau lebih. Bagian yang dipilih mendapat porsi lebih besar.</p>
+
+                    <div id="focus-indoor" class="flex flex-wrap gap-2" style="{{ $selectedVenue === 'indoor' ? '' : 'display:none' }}">
+                        @foreach($posIndoor as $key => $meta)
+                            <label class="inline-flex items-center gap-2 bg-white rounded-xl px-3 py-2 text-xs border border-gray-200 cursor-pointer">
+                                <input type="checkbox" name="focus[]" value="{{ $key }}" class="focus-cb" {{ in_array($key, $checkedFocus, true) ? 'checked' : '' }} {{ $selectedVenue === 'indoor' ? '' : 'disabled' }}>
+                                <span>{{ $meta['label'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+
+                    <div id="focus-outdoor" class="flex flex-wrap gap-2" style="{{ $selectedVenue === 'outdoor' ? '' : 'display:none' }}">
+                        @foreach($posOutdoor as $key => $meta)
+                            <label class="inline-flex items-center gap-2 bg-white rounded-xl px-3 py-2 text-xs border border-gray-200 cursor-pointer">
+                                <input type="checkbox" name="focus[]" value="{{ $key }}" class="focus-cb" {{ in_array($key, $checkedFocus, true) ? 'checked' : '' }} {{ $selectedVenue === 'outdoor' ? '' : 'disabled' }}>
+                                <span>{{ $meta['label'] }}</span>
+                            </label>
+                        @endforeach
+                    </div>
+                </div>
+
                 <button type="submit" class="w-full bg-brown hover:bg-darkbrown text-white text-sm font-semibold py-3 rounded-xl transition-colors">
                     Hitung Alokasi Anggaran →
                 </button>
@@ -77,7 +110,12 @@
                     @foreach($latestResult['breakdown'] as $item)
                         <div class="bg-cream/60 rounded-xl p-3.5 border border-peach/60">
                             <div class="flex justify-between text-sm mb-1.5">
-                                <span class="font-semibold text-darkbrown">{{ $item['label'] }} ({{ $item['percentage'] }}%)</span>
+                                <span class="font-semibold text-darkbrown">
+                                    {{ $item['label'] }} ({{ $item['percentage'] }}%)
+                                    @if(!empty($item['is_focus']))
+                                        <span class="ml-1 bg-brown text-white text-[10px] px-2 py-0.5 rounded-full">Fokus</span>
+                                    @endif
+                                </span>
                                 <span class="font-bold text-darkbrown">Rp {{ number_format($item['amount'], 0, ',', '.') }}</span>
                             </div>
                             <div class="w-full bg-gray-200 rounded-full h-2">
@@ -124,4 +162,27 @@
         </div>
     @endif
 </div>
+
+<script>
+    // Tampilkan pilihan fokus sesuai tipe tempat; checkbox yang disembunyikan tidak ikut terkirim
+    (function () {
+        const select = document.getElementById('venue_type');
+        const groups = {
+            indoor: document.getElementById('focus-indoor'),
+            outdoor: document.getElementById('focus-outdoor'),
+        };
+        function sync() {
+            Object.keys(groups).forEach(function (type) {
+                const show = select.value === type;
+                groups[type].style.display = show ? '' : 'none';
+                groups[type].querySelectorAll('.focus-cb').forEach(function (cb) {
+                    cb.disabled = !show;
+                    if (!show) cb.checked = false;
+                });
+            });
+        }
+        select.addEventListener('change', sync);
+        sync();
+    })();
+</script>
 @endsection

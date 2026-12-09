@@ -21,6 +21,7 @@ class Package extends Model
         'duration_hours',
         'location',
         'venue_type',
+        'theme',       
         'has_catering',
         'has_decoration',
         'has_documentation',
