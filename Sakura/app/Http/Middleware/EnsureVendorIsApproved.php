@@ -16,7 +16,7 @@ class EnsureVendorIsApproved
             abort(403, 'Akses khusus mitra vendor.');
         }
 
-        $vendor = $user->vendorProfile;
+        $vendor = $user->vendorProfile()->first();
 
         if (!$vendor || !$vendor->isApproved()) {
             if ($request->expectsJson()) {

@@ -12,7 +12,6 @@
         <p class="text-sm text-muted mt-1">Selamat datang, {{ Auth::user()->name }} ({{ $vendor?->brand_name ?? 'Perusahaan Anda' }}).</p>
     </div>
 
-    <!-- Banner Status Validasi Perusahaan -->
     @if($status === \App\Enums\VendorVerificationStatus::UNVERIFIED)
         <div class="bg-amber-50 border border-amber-200 rounded-2xl p-6 mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -51,7 +50,7 @@
             <div>
                 <p class="text-xs font-bold uppercase tracking-wider text-green-800 mb-1">Status: Approved</p>
                 <h2 class="font-serif text-xl text-green-900">Perusahaan Terverifikasi</h2>
-                <p class="text-sm text-green-800/80 mt-1">Semua fitur mitra termasuk CRUD Paket dan Konsultasi telah aktif.</p>
+                <p class="text-sm text-green-800/80 mt-1">Semua fitur mitra termasuk CRUD Paket, Konsultasi, Rincian Biaya, Jadwal, dan Review telah aktif.</p>
             </div>
             <a href="{{ route('vendor.packages.index') }}" class="bg-green-700 hover:bg-green-800 text-white text-sm font-medium px-6 py-3 rounded-xl transition-colors whitespace-nowrap text-center">
                 Kelola Paket Layanan →
@@ -59,20 +58,45 @@
         </div>
     @endif
 
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <p class="text-xs text-muted uppercase font-semibold">Status Verifikasi</p>
-            <p class="text-2xl font-serif text-darkbrown mt-2">{{ $status->label() }}</p>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+        <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-xs text-muted uppercase font-semibold">Konsultasi Baru</p>
+            <p class="text-3xl font-serif text-amber-700 mt-2">{{ $newConsultationsCount ?? 0 }}</p>
+            @if($vendor?->isApproved())
+                <a href="{{ route('vendor.consultations.index') }}" class="text-xs text-brown hover:underline mt-2 inline-block">Lihat Konsultasi →</a>
+            @endif
         </div>
-        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+        <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-xs text-muted uppercase font-semibold">Pesanan Mendatang</p>
+            <p class="text-3xl font-serif text-blue-700 mt-2">{{ $upcomingSchedulesCount ?? 0 }}</p>
+            @if($vendor?->isApproved())
+                <a href="{{ route('vendor.schedules.index') }}" class="text-xs text-brown hover:underline mt-2 inline-block">Buka Jadwal →</a>
+            @endif
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
             <p class="text-xs text-muted uppercase font-semibold">Total Paket</p>
-            <p class="text-2xl font-serif text-darkbrown mt-2">{{ $vendor?->packages()->count() ?? 0 }}</p>
+            <p class="text-3xl font-serif text-darkbrown mt-2">{{ $vendor?->packages()->count() ?? 0 }}</p>
         </div>
-        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
-            <p class="text-xs text-muted uppercase font-semibold">Akses CRUD Paket</p>
-            <p class="text-2xl font-serif {{ $vendor?->isApproved() ? 'text-green-700' : 'text-red-600' }} mt-2">
-                {{ $vendor?->isApproved() ? 'Terbuka' : 'Terkunci' }}
-            </p>
+        <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
+            <p class="text-xs text-muted uppercase font-semibold">Rating Mitra</p>
+            <p class="text-3xl font-serif text-darkbrown mt-2">★ {{ number_format($vendor?->rating ?? 0, 1) }}</p>
         </div>
     </div>
+
+    @if(($upcomingSchedules ?? collect())->isNotEmpty())
+        <div class="bg-white rounded-2xl p-6 border border-gray-100 shadow-sm">
+            <h2 class="font-serif text-xl text-darkbrown mb-4">Pesanan Mendatang</h2>
+            <div class="space-y-3">
+                @foreach($upcomingSchedules as $schedule)
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-cream/60 rounded-xl text-sm">
+                        <div>
+                            <strong class="text-darkbrown">{{ $schedule->event_date->format('d M Y') }}</strong>
+                            <span class="text-muted">— {{ $schedule->transaction->user->name }} ({{ $schedule->transaction->transaction_code }})</span>
+                        </div>
+                        <a href="{{ route('vendor.transactions.show', $schedule->transaction) }}" class="text-xs font-semibold text-brown hover:underline">Buka Pesanan →</a>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 @endsection

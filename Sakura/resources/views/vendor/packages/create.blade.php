@@ -3,89 +3,139 @@
 @section('title', 'Tambah Paket - Sakura Vendor')
 
 @section('content')
-    <div class="max-w-3xl mx-auto w-full">
+    <div class="max-w-4xl mx-auto w-full">
         <div class="mb-6">
-            <a href="{{ route('vendor.packages.index') }}" class="text-xs text-muted hover:text-brown flex items-center gap-1 mb-2 transition-colors">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
-                Kembali ke Daftar Paket
-            </a>
-            <h1 class="font-serif text-2xl text-darkbrown">Tambah Paket Baru</h1>
-            <p class="text-sm text-muted mt-1">Lengkapi informasi paket layanan Anda di bawah ini.</p>
+            <a href="{{ route('vendor.packages.index') }}" class="text-xs text-muted hover:text-brown">&larr; Kembali ke Daftar Paket</a>
+            <h1 class="font-serif text-2xl text-darkbrown mt-2">Tambah Paket Baru</h1>
         </div>
 
+        @if ($errors->any())
+            <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-r-xl mb-6 text-sm">
+                <ul class="list-disc pl-5">@foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+            </div>
+        @endif
+
         <div class="bg-white rounded-3xl p-6 lg:p-8 shadow-sm border border-gray-100">
-            <!-- PENTING: enctype="multipart/form-data" -->
-            <form action="{{ route('vendor.packages.store') }}" method="POST" enctype="multipart/form-data" class="space-y-5">
+            <form action="{{ route('vendor.packages.store') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
                 @csrf
-                
-                <!-- Nama & Deskripsi -->
-                <div>
-                    <label class="text-xs font-semibold text-darkbrown block mb-1">Nama Paket <span class="text-red-500">*</span></label>
-                    <input type="text" name="name" value="{{ old('name') }}" required placeholder="Contoh: Paket Silver Akad + Resepsi" class="w-full bg-cream rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brown/30 border border-transparent focus:border-brown/20 transition-all">
-                    @error('name') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
-                </div>
 
-                <div>
-                    <label class="text-xs font-semibold text-darkbrown block mb-1">Deskripsi Paket <span class="text-red-500">*</span></label>
-                    <textarea name="description" rows="3" required placeholder="Jelaskan detail fasilitas dan keunggulan paket ini..." class="w-full bg-cream rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brown/30 border border-transparent focus:border-brown/20 transition-all">{{ old('description') }}</textarea>
-                    @error('description') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
-                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Nama Paket <span class="text-red-500">*</span></label>
+                        <input type="text" name="name" value="{{ old('name') }}" required placeholder="Contoh: Paket Silver Akad + Resepsi" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                    </div>
 
-                <!-- Grid: Harga, Kapasitas, Durasi, Lokasi -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                        <label class="text-xs font-semibold text-darkbrown block mb-1">Harga Dasar (Rp) <span class="text-red-500">*</span></label>
-                        <input type="number" name="base_price" value="{{ old('base_price') }}" required min="0" placeholder="Contoh: 15000000" class="w-full bg-cream rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brown/30 border border-transparent focus:border-brown/20 transition-all">
-                        @error('base_price') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Kategori</label>
+                        <select name="package_category_id" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                            <option value="">-- Pilih Kategori --</option>
+                            @foreach($categories as $cat)
+                                <option value="{{ $cat->id }}" {{ old('package_category_id') == $cat->id ? 'selected' : '' }}>{{ $cat->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Tipe Venue <span class="text-red-500">*</span></label>
+                        <select name="venue_type" required class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                            <option value="indoor" {{ old('venue_type') === 'indoor' ? 'selected' : '' }}>Indoor</option>
+                            <option value="outdoor" {{ old('venue_type') === 'outdoor' ? 'selected' : '' }}>Outdoor</option>
+                            <option value="hybrid" {{ old('venue_type') === 'hybrid' ? 'selected' : '' }}>Hybrid (Indoor & Outdoor)</option>
+                        </select>
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Deskripsi Paket <span class="text-red-500">*</span></label>
+                        <textarea name="description" rows="3" required class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">{{ old('description') }}</textarea>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Harga Mulai Dari (Rp) <span class="text-red-500">*</span></label>
+                        <input type="number" name="base_price" value="{{ old('base_price') }}" required min="0" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Kota / Lokasi <span class="text-red-500">*</span></label>
+                        <input type="text" name="location" value="{{ old('location') }}" required placeholder="Contoh: Yogyakarta" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
                     </div>
                     <div>
                         <label class="text-xs font-semibold text-darkbrown block mb-1">Kapasitas Tamu <span class="text-red-500">*</span></label>
-                        <input type="number" name="guest_capacity" value="{{ old('guest_capacity') }}" required min="1" placeholder="Contoh: 500" class="w-full bg-cream rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brown/30 border border-transparent focus:border-brown/20 transition-all">
-                        @error('guest_capacity') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
+                        <input type="number" name="guest_capacity" value="{{ old('guest_capacity') }}" required min="1" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
                     </div>
                     <div>
                         <label class="text-xs font-semibold text-darkbrown block mb-1">Durasi Layanan (Jam) <span class="text-red-500">*</span></label>
-                        <input type="number" name="duration_hours" value="{{ old('duration_hours') }}" required min="1" placeholder="Contoh: 6" class="w-full bg-cream rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brown/30 border border-transparent focus:border-brown/20 transition-all">
-                        @error('duration_hours') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
+                        <input type="number" name="duration_hours" value="{{ old('duration_hours') }}" required min="1" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
                     </div>
                     <div>
-                        <label class="text-xs font-semibold text-darkbrown block mb-1">Lokasi Utama <span class="text-red-500">*</span></label>
-                        <input type="text" name="location" value="{{ old('location') }}" required placeholder="Contoh: Jakarta Selatan" class="w-full bg-cream rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-brown/30 border border-transparent focus:border-brown/20 transition-all">
-                        @error('location') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Status Publikasi <span class="text-red-500">*</span></label>
+                        <select name="status" required class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                            <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>Active (Tampil di Katalog)</option>
+                            <option value="draft" {{ old('status') === 'draft' ? 'selected' : '' }}>Draft (Disembunyikan)</option>
+                        </select>
                     </div>
                 </div>
 
-                <!-- Checkbox Fasilitas -->
-                <div class="pt-2">
-                    <label class="text-xs font-semibold text-darkbrown block mb-3">Fasilitas Termasuk</label>
-                    <div class="flex flex-col md:flex-row gap-4">
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="has_catering" value="1" {{ old('has_catering') ? 'checked' : '' }} class="rounded border-gray-300 text-brown focus:ring-brown/30 w-4 h-4">
-                            <span class="text-sm text-gray-700">Katering</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="has_decoration" value="1" {{ old('has_decoration') ? 'checked' : '' }} class="rounded border-gray-300 text-brown focus:ring-brown/30 w-4 h-4">
-                            <span class="text-sm text-gray-700">Dekorasi</span>
-                        </label>
-                        <label class="flex items-center gap-2 cursor-pointer">
-                            <input type="checkbox" name="has_documentation" value="1" {{ old('has_documentation') ? 'checked' : '' }} class="rounded border-gray-300 text-brown focus:ring-brown/30 w-4 h-4">
-                            <span class="text-sm text-gray-700">Dokumentasi</span>
-                        </label>
+                <div>
+                    <label class="text-xs font-semibold text-darkbrown block mb-2">Fasilitas Utama</label>
+                    <div class="flex flex-wrap gap-4 text-sm">
+                        <label class="flex items-center gap-2"><input type="checkbox" name="has_catering" value="1" {{ old('has_catering') ? 'checked' : '' }}> Katering</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" name="has_decoration" value="1" {{ old('has_decoration') ? 'checked' : '' }}> Dekorasi</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" name="has_documentation" value="1" {{ old('has_documentation') ? 'checked' : '' }}> Dokumentasi</label>
                     </div>
                 </div>
 
-                <!-- Upload Gambar -->
+                <!-- Fasilitas Detail, Rincian Biaya Acuan, Timeline -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-2">Detail Fasilitas (Opsional)</label>
+                        <div class="space-y-2">
+                            @for($i = 0; $i < 2; $i++)
+                                <div class="grid grid-cols-2 gap-2">
+                                    <input type="text" name="facilities[{{ $i }}][name]" placeholder="Nama fasilitas" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                    <input type="text" name="facilities[{{ $i }}][detail]" placeholder="Keterangan" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                </div>
+                            @endfor
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-2">Timeline Acara (Opsional)</label>
+                        <div class="space-y-2">
+                            @for($i = 0; $i < 2; $i++)
+                                <div class="grid grid-cols-3 gap-2">
+                                    <input type="text" name="timelines[{{ $i }}][phase_title]" placeholder="Fase (H-30)" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                    <input type="text" name="timelines[{{ $i }}][activity]" placeholder="Aktivitas" class="col-span-2 bg-cream rounded-lg px-3 py-2 text-xs">
+                                </div>
+                            @endfor
+                        </div>
+                    </div>
+                </div>
+
                 <div class="pt-4 border-t border-gray-100">
-                    <label class="text-xs font-semibold text-darkbrown block mb-1">Gambar Cover Paket (Opsional)</label>
-                    <input type="file" name="cover_image" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-peach file:text-darkbrown hover:file:bg-peach/80 transition-all border border-gray-200 rounded-xl p-1.5">
-                    <p class="text-[10px] text-muted mt-1">Format: JPG, PNG, WEBP. Maksimal 2MB.</p>
-                    @error('cover_image') <span class="text-red-500 text-[10px]">{{ $message }}</span> @enderror
+                    <label class="text-xs font-semibold text-darkbrown block mb-2">Rincian Biaya Acuan (Opsional)</label>
+                    <div class="space-y-2">
+                        @for($i = 0; $i < 2; $i++)
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                <input type="text" name="cost_breakdowns[{{ $i }}][item_name]" placeholder="Item biaya (misal: Dekorasi Pelaminan)" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                <input type="number" name="cost_breakdowns[{{ $i }}][estimated_price]" placeholder="Estimasi harga (Rp)" min="0" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                <input type="text" name="cost_breakdowns[{{ $i }}][description]" placeholder="Catatan item" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                            </div>
+                        @endfor
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Foto Utama / Cover (Opsional)</label>
+                        <input type="file" name="cover_image" accept="image/*" class="w-full text-xs">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Foto Galeri Tambahan (Opsional)</label>
+                        <input type="file" name="gallery_images[]" accept="image/*" multiple class="w-full text-xs">
+                    </div>
                 </div>
 
                 <div class="pt-4 border-t border-gray-100 flex justify-end">
-                    <button type="submit" class="bg-brown hover:bg-darkbrown text-white font-medium py-3 px-8 rounded-xl transition-all shadow-md hover:shadow-lg text-sm">
-                        Simpan Paket
-                    </button>
+                    <button type="submit" class="bg-brown hover:bg-darkbrown text-white font-medium py-3 px-8 rounded-xl text-sm">Simpan Paket</button>
                 </div>
             </form>
         </div>

@@ -59,6 +59,43 @@ class VendorProfile extends Model
         return $this->hasOne(VendorVerification::class, 'vendor_profile_id')->latestOfMany();
     }
 
+    public function consultations()
+    {
+        return $this->hasMany(Consultation::class);
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function orderSchedules()
+    {
+        return $this->hasMany(OrderSchedule::class);
+    }
+
+    public function availabilities()
+    {
+        return $this->hasMany(VendorAvailability::class);
+    }
+
+    public function recalculateRating(): void
+    {
+        $visible = $this->reviews()->where('is_hidden', false);
+        $avg = $visible->avg('rating') ?? 0;
+        $count = $visible->count();
+
+        $this->update([
+            'rating' => round((float) $avg, 2),
+            'review_count' => $count,
+        ]);
+    }
+
     public function isUnverified(): bool
     {
         return $this->verification_status === VendorVerificationStatus::UNVERIFIED;

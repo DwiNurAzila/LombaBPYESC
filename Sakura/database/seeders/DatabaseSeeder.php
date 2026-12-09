@@ -2,9 +2,24 @@
 
 namespace Database\Seeders;
 
+use App\Enums\TransactionStatus;
 use App\Enums\VendorVerificationStatus;
 use App\Models\Booking;
+use App\Models\Consultation;
+use App\Models\Contract;
+use App\Models\Documentation;
+use App\Models\Inspiration;
+use App\Models\Invoice;
+use App\Models\OrderSchedule;
 use App\Models\Package;
+use App\Models\PackageCategory;
+use App\Models\Payment;
+use App\Models\PaymentSchedule;
+use App\Models\Plan;
+use App\Models\Review;
+use App\Models\SystemSetting;
+use App\Models\Transaction;
+use App\Models\TransactionQuote;
 use App\Models\User;
 use App\Models\VendorProfile;
 use App\Models\VendorVerification;
@@ -18,7 +33,7 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        // 1. Dokumen Wajib Verifikasi (diatur admin tanpa ngoding)
+        // 1. Dokumen Wajib Verifikasi
         $docNib = VerificationDocument::updateOrCreate(
             ['slug' => 'nib'],
             [
@@ -71,7 +86,12 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 2. Akun Admin (dibuat lewat seeder, bukan registrasi publik)
+        // 2. Kategori Paket
+        $catIntimate = PackageCategory::updateOrCreate(['slug' => 'intimate-akad'], ['name' => 'Intimate & Akad', 'description' => 'Paket pernikahan sakral berskala intim.']);
+        $catBallroom = PackageCategory::updateOrCreate(['slug' => 'royal-ballroom'], ['name' => 'Royal Ballroom', 'description' => 'Paket resepsi mewah di ballroom hotel/gedung.']);
+        $catGarden = PackageCategory::updateOrCreate(['slug' => 'outdoor-garden'], ['name' => 'Outdoor Garden', 'description' => 'Paket pesta pernikahan berkonsep taman terbuka.']);
+
+        // 3. Akun Admin
         $admin = User::updateOrCreate(
             ['email' => 'admin@sakura.test'],
             [
@@ -84,7 +104,7 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 3. Akun Vendor Approved + 3 Paket
+        // 4. Akun Vendor Approved + 3 Paket Lengkap Berfoto
         $vendorApprovedUser = User::updateOrCreate(
             ['email' => 'vendor.approved@sakura.test'],
             [
@@ -140,50 +160,93 @@ class DatabaseSeeder extends Seeder
 
         $demoPackages = [
             [
+                'package_category_id' => $catIntimate->id,
                 'name' => 'Paket Intimate Akad & Syukuran',
-                'description' => 'Pendampingan penuh acara akad nikah intimate dengan tim profesional dan dekorasi elegan.',
+                'description' => 'Pendampingan penuh acara akad nikah intimate dengan tim profesional, dekorasi bunga segar, dan dokumentasi.',
                 'base_price' => 25000000,
                 'guest_capacity' => 100,
                 'duration_hours' => 6,
                 'location' => 'Yogyakarta',
+                'venue_type' => 'indoor',
+                'status' => 'active',
                 'has_catering' => true,
                 'has_decoration' => true,
                 'has_documentation' => true,
+                'image_key' => 'intimate',
             ],
             [
+                'package_category_id' => $catBallroom->id,
                 'name' => 'Paket Royal Nusantara Ballroom',
-                'description' => 'Paket resepsi lengkap untuk tamu besar termasuk koordinasi kru, dekorasi pelaminan, dan dokumentasi.',
+                'description' => 'Paket resepsi lengkap untuk tamu besar termasuk koordinasi kru, dekorasi pelaminan megah, katering, dan sinematografi.',
                 'base_price' => 65000000,
                 'guest_capacity' => 500,
                 'duration_hours' => 10,
                 'location' => 'Jakarta Selatan',
+                'venue_type' => 'indoor',
+                'status' => 'active',
                 'has_catering' => true,
                 'has_decoration' => true,
                 'has_documentation' => true,
+                'image_key' => 'ballroom',
             ],
             [
+                'package_category_id' => $catGarden->id,
                 'name' => 'Paket Garden Serenity',
-                'description' => 'Konsep outdoor garden party dengan tata pencahayaan hangat dan manajemen acara menyeluruh.',
+                'description' => 'Konsep outdoor garden party dengan tata pencahayaan hangat, pergola bunga, dan manajemen acara menyeluruh.',
                 'base_price' => 42000000,
                 'guest_capacity' => 250,
                 'duration_hours' => 8,
                 'location' => 'Bandung',
+                'venue_type' => 'outdoor',
+                'status' => 'active',
                 'has_catering' => false,
                 'has_decoration' => true,
                 'has_documentation' => true,
+                'image_key' => 'garden',
             ],
         ];
 
         $firstPackage = null;
         foreach ($demoPackages as $pkgData) {
+            $imageKey = $pkgData['image_key'];
+            unset($pkgData['image_key']);
+
             $package = Package::updateOrCreate(
                 ['vendor_id' => $vendorApprovedProfile->id, 'name' => $pkgData['name']],
                 $pkgData
             );
             $firstPackage ??= $package;
+
+            $imgPath = $this->createDemoPublicImage("packages/demo_{$imageKey}.png", $package->name);
+            if ($package->images()->count() === 0) {
+                $package->images()->create([
+                    'image_path' => $imgPath,
+                    'is_cover' => true,
+                    'sort_order' => 0,
+                ]);
+                $package->galleries()->create([
+                    'file_path' => $imgPath,
+                    'type' => 'image',
+                ]);
+            }
+
+            if ($package->facilities()->count() === 0) {
+                $package->facilities()->create(['name' => 'Tim Wedding Organizer', 'detail' => '6 Kru Profesional', 'sort_order' => 1]);
+                $package->facilities()->create(['name' => 'Dekorasi & Tata Cahaya', 'detail' => 'Bunga Segar Pilihan', 'sort_order' => 2]);
+            }
+
+            if ($package->costBreakdowns()->count() === 0) {
+                $package->costBreakdowns()->create(['item_name' => 'Jasa WO & Koordinator', 'estimated_price' => (int) ($package->base_price * 0.3), 'description' => 'Koordinasi pra-acara dan hari-H', 'sort_order' => 1]);
+                $package->costBreakdowns()->create(['item_name' => 'Dekorasi & Dokumentasi', 'estimated_price' => (int) ($package->base_price * 0.7), 'description' => 'Pelaminan, foto, video', 'sort_order' => 2]);
+            }
+
+            if ($package->timelines()->count() === 0) {
+                $package->timelines()->create(['phase_title' => 'H-30', 'activity' => 'Technical meeting & finalisasi rundown dengan vendor.', 'sort_order' => 1]);
+                $package->timelines()->create(['phase_title' => 'Hari-H', 'activity' => 'Koordinasi penuh akad, resepsi, dan dokumentasi.', 'sort_order' => 2]);
+            }
         }
 
-        // 4. Akun Vendor Pending + Sudah Unggah Dokumen (untuk demo admin memverifikasi)
+        // 5. Akun Vendor Pending + Sudah Unggah Dokumen
         $vendorPendingUser = User::updateOrCreate(
             ['email' => 'vendor.pending@sakura.test'],
             [
@@ -235,7 +298,7 @@ class DatabaseSeeder extends Seeder
             }
         }
 
-        // 5. Akun Pelanggan Aktif
+        // 6. Akun Pelanggan Aktif
         $pelanggan = User::updateOrCreate(
             ['email' => 'pelanggan@sakura.test'],
             [
@@ -259,6 +322,249 @@ class DatabaseSeeder extends Seeder
                 'total_price' => $firstPackage->base_price,
             ]);
         }
+
+        $this->createDemoPublicImage('documentations/demo_hari_h.png', 'Dokumentasi Hari-H Sakura');
+
+        // 7. Satu Transaksi Contoh yang Sudah Completed (Riwayat + Dokumentasi + Review + Balasan)
+        if ($firstPackage && Transaction::where('transaction_code', 'TRX-DEMO-COMPLETED')->doesntExist()) {
+            $pastDate = now()->subDays(14)->toDateString();
+
+            $consultation = Consultation::create([
+                'user_id' => $pelanggan->id,
+                'vendor_profile_id' => $vendorApprovedProfile->id,
+                'package_id' => $firstPackage->id,
+                'event_date' => $pastDate,
+                'initial_message' => 'Halo, kami ingin konsultasi untuk akad nikah intimate 100 tamu.',
+                'status' => 'accepted',
+                'media_type' => 'chat',
+                'responded_at' => now()->subDays(45),
+                'expires_at' => now()->subDays(44),
+            ]);
+
+            $consultation->messages()->create(['sender_id' => $pelanggan->id, 'body' => 'Halo, kami ingin konsultasi untuk akad nikah intimate 100 tamu.']);
+            $consultation->messages()->create(['sender_id' => $vendorApprovedUser->id, 'body' => 'Halo Kak Andini & Raditya, siap! Rincian biaya segera kami kirimkan.']);
+
+            $trx = Transaction::create([
+                'transaction_code' => 'TRX-DEMO-COMPLETED',
+                'consultation_id' => $consultation->id,
+                'user_id' => $pelanggan->id,
+                'vendor_profile_id' => $vendorApprovedProfile->id,
+                'package_id' => $firstPackage->id,
+                'event_date' => $pastDate,
+                'status' => TransactionStatus::COMPLETED,
+                'total_amount' => 25000000,
+                'completed_at' => now()->subDays(10),
+            ]);
+
+            $quote = TransactionQuote::create([
+                'transaction_id' => $trx->id,
+                'version' => 1,
+                'status' => 'approved',
+                'total_amount' => 25000000,
+                'dp_percentage' => 30,
+                'dp_due_date' => now()->subDays(30)->toDateString(),
+                'final_due_date' => now()->subDays(12)->toDateString(),
+                'notes' => 'Sudah termasuk koordinator hari-H dan dekorasi akad.',
+                'approved_at' => now()->subDays(35),
+            ]);
+
+            $quote->items()->create(['item_name' => 'Jasa Wedding Organizer Intimate', 'quantity' => 1, 'unit_price' => 10000000, 'subtotal' => 10000000, 'sort_order' => 0]);
+            $quote->items()->create(['item_name' => 'Dekorasi & Dokumentasi Akad', 'quantity' => 1, 'unit_price' => 15000000, 'subtotal' => 15000000, 'sort_order' => 1]);
+
+            $dpSchedule = PaymentSchedule::create([
+                'transaction_id' => $trx->id,
+                'transaction_quote_id' => $quote->id,
+                'term_name' => 'DP (30%)',
+                'term_type' => 'dp',
+                'amount' => 7500000,
+                'due_date' => now()->subDays(30)->toDateString(),
+                'status' => 'paid',
+                'sort_order' => 1,
+            ]);
+
+            $finalSchedule = PaymentSchedule::create([
+                'transaction_id' => $trx->id,
+                'transaction_quote_id' => $quote->id,
+                'term_name' => 'Pelunasan (70%)',
+                'term_type' => 'final',
+                'amount' => 17500000,
+                'due_date' => now()->subDays(12)->toDateString(),
+                'status' => 'paid',
+                'sort_order' => 2,
+            ]);
+
+            $proofPath = $this->createDemoPrivateDocument($vendorApprovedProfile->id, 'proof_demo');
+            Payment::create([
+                'transaction_id' => $trx->id,
+                'payment_schedule_id' => $dpSchedule->id,
+                'user_id' => $pelanggan->id,
+                'amount' => 7500000,
+                'payment_method' => 'Transfer Bank',
+                'sender_bank_name' => 'BCA',
+                'sender_account_name' => 'Raditya Putra',
+                'proof_path' => $proofPath,
+                'status' => 'accepted',
+                'confirmed_by' => $vendorApprovedUser->id,
+                'confirmed_at' => now()->subDays(29),
+            ]);
+
+            Payment::create([
+                'transaction_id' => $trx->id,
+                'payment_schedule_id' => $finalSchedule->id,
+                'user_id' => $pelanggan->id,
+                'amount' => 17500000,
+                'payment_method' => 'Transfer Bank',
+                'sender_bank_name' => 'BCA',
+                'sender_account_name' => 'Raditya Putra',
+                'proof_path' => $proofPath,
+                'status' => 'accepted',
+                'confirmed_by' => $vendorApprovedUser->id,
+                'confirmed_at' => now()->subDays(10),
+            ]);
+
+            OrderSchedule::create([
+                'transaction_id' => $trx->id,
+                'vendor_profile_id' => $vendorApprovedProfile->id,
+                'event_date' => $pastDate,
+                'status' => 'completed',
+                'event_done_at' => now()->subDays(13),
+            ]);
+
+            $docImgPath = $this->createDemoPublicImage('documentations/demo_hari_h.png', 'Dokumentasi Hari-H Sakura');
+            Documentation::create([
+                'transaction_id' => $trx->id,
+                'vendor_profile_id' => $vendorApprovedProfile->id,
+                'image_path' => $docImgPath,
+                'caption' => 'Prosesi Akad Nikah berjalan khidmat dan lancar.',
+                'taken_at' => now()->subDays(14),
+            ]);
+
+            Review::create([
+                'transaction_id' => $trx->id,
+                'user_id' => $pelanggan->id,
+                'vendor_profile_id' => $vendorApprovedProfile->id,
+                'rating' => 5,
+                'comment' => 'Tim Sekar Jagad sangat rapi, tepat waktu, dan transparan sejak awal konsultasi!',
+                'vendor_reply' => 'Terima kasih banyak Kak Andini & Raditya! Semoga menjadi keluarga yang sakinah mawaddah warahmah.',
+                'replied_at' => now()->subDays(9),
+            ]);
+
+            $vendorApprovedProfile->recalculateRating();
+        }
+
+        // Pastikan TRX-DEMO-COMPLETED selalu punya Invoice & Contract jika belum ada
+        $demoTrx = Transaction::where('transaction_code', 'TRX-DEMO-COMPLETED')->first();
+        if ($demoTrx && $demoTrx->invoices()->count() === 0) {
+            foreach ($demoTrx->paymentSchedules as $idx => $sched) {
+                Invoice::create([
+                    'invoice_number' => 'INV-TRX-DEMO-COMPLETED-' . ($idx + 1),
+                    'transaction_id' => $demoTrx->id,
+                    'payment_schedule_id' => $sched->id,
+                    'amount' => $sched->amount,
+                    'due_date' => $sched->due_date,
+                    'status' => $sched->status,
+                    'issued_at' => $demoTrx->created_at,
+                ]);
+            }
+        }
+        if ($demoTrx && !$demoTrx->contract && $demoTrx->latestQuote) {
+            Contract::create([
+                'contract_number' => 'CTR-TRX-DEMO-COMPLETED',
+                'transaction_id' => $demoTrx->id,
+                'transaction_quote_id' => $demoTrx->latestQuote->id,
+                'terms_snapshot' => "Rincian Biaya v1 (Total Rp 25.000.000):\n- Jasa Wedding Organizer Intimate\n- Dekorasi & Dokumentasi Akad",
+                'customer_signed_name' => $pelanggan->name,
+                'customer_signed_at' => $demoTrx->latestQuote->approved_at ?? now(),
+                'vendor_signed_name' => $vendorApprovedProfile->brand_name,
+                'vendor_signed_at' => $demoTrx->latestQuote->created_at ?? now(),
+            ]);
+        }
+
+        // 8. Pengaturan Sistem Default (P3)
+        $defaultSettings = [
+            'min_dp_percentage' => ['20', 'Minimum persentase DP (%)'],
+            'bad_rating_threshold' => ['2.5', 'Batas rating buruk vendor'],
+            'held_expiry_days' => ['7', 'Durasi held kalender vendor (hari)'],
+            'vendor_response_hours' => ['48', 'Batas waktu respons konsultasi vendor (jam)'],
+            'grace_period_days' => ['3', 'Masa tenggang overdue pembayaran (hari)'],
+            'two_way_completion_required' => ['0', 'Wajib konfirmasi selesai 2 arah sebelum review'],
+            'free_package_quota' => ['5', 'Kuota paket aktif gratis untuk vendor'],
+        ];
+        foreach ($defaultSettings as $key => [$val, $label]) {
+            SystemSetting::updateOrCreate(['key' => $key], ['value' => $val, 'label' => $label]);
+        }
+
+        // 9. Paket Langganan / Monetisasi (P3)
+        Plan::updateOrCreate(['slug' => 'pelanggan-free'], [
+            'name' => 'Pengantin Free',
+            'target_role' => 'pelanggan',
+            'price' => 0,
+            'calculator_limit' => 5,
+            'features_summary' => 'Kalkulator 5x/bulan, pembanding dasar, akses katalog & konsultasi.',
+            'is_active' => true,
+        ]);
+        Plan::updateOrCreate(['slug' => 'pelanggan-plus'], [
+            'name' => 'Pengantin Plus',
+            'target_role' => 'pelanggan',
+            'price' => 99000,
+            'calculator_limit' => null,
+            'features_summary' => 'Simulasi kalkulator tak terbatas, export PDF penuh & rekomendasi lengkap.',
+            'is_active' => true,
+        ]);
+        Plan::updateOrCreate(['slug' => 'vendor-free'], [
+            'name' => 'Mitra Dasar',
+            'target_role' => 'vendor',
+            'price' => 0,
+            'package_quota' => 5,
+            'features_summary' => 'Maksimal 5 paket aktif, fitur konsultasi & manajemen jadwal.',
+            'is_active' => true,
+        ]);
+        Plan::updateOrCreate(['slug' => 'vendor-pro'], [
+            'name' => 'Mitra Pro',
+            'target_role' => 'vendor',
+            'price' => 299000,
+            'package_quota' => 50,
+            'features_summary' => 'Hingga 50 paket aktif, prioritas katalog & lencana Mitra Pro.',
+            'is_active' => true,
+        ]);
+
+        // 10. Galeri Inspirasi Demo (P1)
+        $demoInspirations = [
+            [
+                'slug' => 'jawa-klasik-elegan',
+                'title' => 'Nuansa Jawa Klasik Elegan dengan Sentuhan Melati',
+                'theme' => 'Jawa Klasik',
+                'content' => 'Perpaduan gebyok ukir kayu jati hangat dengan ronce melati segar dan pencahayaan amber menghadirkan suasana sakral yang abadi.',
+                'img' => 'inspirations/demo_jawa.png',
+            ],
+            [
+                'slug' => 'garden-serenity-pastel',
+                'title' => 'Taman Terbuka Pastel untuk Resepsi Intimate',
+                'theme' => 'Outdoor Garden',
+                'content' => 'Konsep meja panjang ala jamuan taman dengan palet warna peach, krem, dan sage green di bawah lampu gantung hangat.',
+                'img' => 'inspirations/demo_garden.png',
+            ],
+        ];
+        foreach ($demoInspirations as $inspData) {
+            $inspImg = $this->createDemoPublicImage($inspData['img'], $inspData['title']);
+            $insp = Inspiration::updateOrCreate(
+                ['slug' => $inspData['slug']],
+                [
+                    'created_by' => $admin->id,
+                    'title' => $inspData['title'],
+                    'theme' => $inspData['theme'],
+                    'content' => $inspData['content'],
+                    'status' => 'published',
+                ]
+            );
+            if ($insp->images()->count() === 0) {
+                $insp->images()->create([
+                    'image_path' => $inspImg,
+                    'is_cover' => true,
+                    'sort_order' => 0,
+                ]);
+            }
+        }
     }
 
     private function createDemoPrivateDocument(int $vendorProfileId, string $slug): string
@@ -269,6 +575,42 @@ class DatabaseSeeder extends Seeder
         if (!Storage::disk('local')->exists($path)) {
             $minimalPdf = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n";
             Storage::disk('local')->put($path, $minimalPdf);
+        }
+
+        return $path;
+    }
+
+    private function createDemoPublicImage(string $path, string $label = 'Sakura Wedding'): string
+    {
+        if (!Storage::disk('public')->exists($path) || Storage::disk('public')->size($path) < 200) {
+            if (function_exists('imagecreatetruecolor')) {
+                $w = 800;
+                $h = 500;
+                $img = imagecreatetruecolor($w, $h);
+                $bg = imagecolorallocate($img, 245, 226, 208); // peach/cream
+                $accent = imagecolorallocate($img, 139, 106, 79); // brown
+                $border = imagecolorallocate($img, 219, 191, 166);
+                $text = imagecolorallocate($img, 74, 53, 37); // darkbrown
+
+                imagefilledrectangle($img, 0, 0, $w, $h, $bg);
+                imagefilledrectangle($img, 24, 24, $w - 24, $h - 24, imagecolorallocate($img, 250, 246, 241));
+                imagerectangle($img, 24, 24, $w - 24, $h - 24, $border);
+                imagefilledrectangle($img, 24, 24, $w - 24, 34, $accent);
+
+                $title = 'SAKURA WEDDING';
+                imagestring($img, 5, (int) (($w - strlen($title) * 9) / 2), 205, $title, $accent);
+                $sub = substr($label, 0, 50);
+                imagestring($img, 4, (int) (($w - strlen($sub) * 8) / 2), 245, $sub, $text);
+
+                ob_start();
+                imagepng($img);
+                $png = ob_get_clean();
+                imagedestroy($img);
+            } else {
+                $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+            }
+
+            Storage::disk('public')->put($path, $png);
         }
 
         return $path;

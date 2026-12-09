@@ -26,12 +26,14 @@
             <nav class="hidden lg:flex items-center gap-7 text-sm font-medium text-muted">
                 <a href="{{ route('home') }}" class="{{ request()->routeIs('home') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Dashboard</a>
                 @if(!Auth::check() || Auth::user()->isPelanggan())
-                    <a href="{{ route('pelanggan.katalog') }}" class="{{ request()->routeIs('pelanggan.katalog') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Katalog Paket</a>
-                    <a href="{{ route('pelanggan.kalkulator') }}" class="{{ request()->routeIs('pelanggan.kalkulator') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Kalkulator</a>
+                    <a href="{{ route('pelanggan.katalog') }}" class="{{ request()->routeIs('pelanggan.katalog') || request()->routeIs('pelanggan.paket.*') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Katalog Paket</a>
+                    <a href="{{ route('pelanggan.kalkulator') }}" class="{{ request()->routeIs('pelanggan.kalkulator*') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Kalkulator</a>
                     <a href="{{ route('pelanggan.pembanding') }}" class="{{ request()->routeIs('pelanggan.pembanding') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Pembanding</a>
-                    <a href="{{ route('pelanggan.konsultasi') }}" class="{{ request()->routeIs('pelanggan.konsultasi') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Konsultasi</a>
+                    <a href="{{ route('pelanggan.inspirasi.index') }}" class="{{ request()->routeIs('pelanggan.inspirasi.*') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Inspirasi</a>
+                    <a href="{{ route('pelanggan.vendors') }}" class="{{ request()->routeIs('pelanggan.vendors*') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Vendor</a>
+                    <a href="{{ route('pelanggan.konsultasi') }}" class="{{ request()->routeIs('pelanggan.konsultasi*') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Konsultasi</a>
                     @auth
-                        <a href="{{ route('pelanggan.pesanan') }}" class="{{ request()->routeIs('pelanggan.pesanan*') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Pesanan Saya</a>
+                        <a href="{{ route('pelanggan.pesanan') }}" class="{{ request()->routeIs('pelanggan.pesanan*') || request()->routeIs('pelanggan.transaksi.*') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Pesanan Saya</a>
                     @endauth
                 @elseif(Auth::user()->isVendor())
                     <a href="{{ route('vendor.dashboard') }}" class="hover:text-darkbrown transition-colors">Panel Vendor</a>
@@ -45,6 +47,7 @@
             <!-- Profil / Auth Kanan -->
             <div class="flex items-center gap-3">
                 @auth
+                    @include('components.notification-bell')
                     <div class="relative" id="profile-dropdown-container">
                         <button onclick="toggleDropdown()" class="flex items-center gap-3 focus:outline-none group">
                             <div class="hidden md:block text-right">
@@ -71,6 +74,14 @@
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                                 Ke Dashboard
                             </a>
+                            @if(Auth::user()->isPelanggan())
+                                <a href="{{ route('pelanggan.riwayat') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-cream hover:text-darkbrown transition-colors">
+                                    Riwayat Pesanan
+                                </a>
+                                <a href="{{ route('plans.index') }}" class="flex items-center gap-3 px-4 py-2.5 text-sm text-gray-600 hover:bg-cream hover:text-darkbrown transition-colors">
+                                    Paket Berlangganan
+                                </a>
+                            @endif
 
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf

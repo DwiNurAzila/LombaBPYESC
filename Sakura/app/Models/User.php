@@ -86,6 +86,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasOne(VendorProfile::class, 'user_id');
     }
 
+    public function freshVendorProfile(): ?VendorProfile
+    {
+        return $this->vendorProfile()->first();
+    }
+
     /**
      * Alias untuk kompatibilitas dengan kode lama yang memanggil $user->vendor.
      */
@@ -97,6 +102,41 @@ class User extends Authenticatable implements MustVerifyEmail
     public function bookings()
     {
         return $this->hasMany(Booking::class);
+    }
+
+    public function consultations()
+    {
+        return $this->hasMany(Consultation::class);
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(Transaction::class);
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function appNotifications()
+    {
+        return $this->hasMany(AppNotification::class, 'user_id')->latest();
+    }
+
+    public function unreadNotificationsCount(): int
+    {
+        return $this->appNotifications()->whereNull('read_at')->count();
+    }
+
+    public function subscriptions()
+    {
+        return $this->hasMany(Subscription::class)->latest();
+    }
+
+    public function activeSubscription(): ?Subscription
+    {
+        return $this->subscriptions()->where('status', 'active')->first();
     }
 
     public function reviewedVerifications()

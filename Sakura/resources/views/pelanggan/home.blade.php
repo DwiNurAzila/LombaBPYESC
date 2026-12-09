@@ -188,8 +188,8 @@
                     <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 flex flex-col group">
                         <!-- Gambar Paket -->
                         <div class="relative h-56 overflow-hidden bg-cream">
-                            @if($package->galleries->first())
-                                <img src="{{ Storage::url($package->galleries->first()->file_path) }}" alt="{{ $package->name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            @if($package->coverUrl())
+                                <img src="{{ $package->coverUrl() }}" alt="{{ $package->name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                             @else
                                 <div class="w-full h-full flex items-center justify-center bg-peach/40 text-darkbrown font-serif text-lg px-4 text-center">
                                     {{ $package->name }}
@@ -240,7 +240,7 @@
                                 <a href="{{ route('pelanggan.pembanding') }}" class="flex-1 bg-[#FAF6F1] hover:bg-peach text-darkbrown text-xs font-medium py-2.5 rounded-lg transition-colors border border-peach text-center">
                                     Bandingkan
                                 </a>
-                                <a href="{{ route('pelanggan.katalog') }}" class="flex-1 bg-[#8B6A4F] hover:bg-darkbrown text-white text-xs font-medium py-2.5 rounded-lg transition-colors shadow-sm text-center">
+                                <a href="{{ route('pelanggan.paket.show', $package) }}" class="flex-1 bg-[#8B6A4F] hover:bg-darkbrown text-white text-xs font-medium py-2.5 rounded-lg transition-colors shadow-sm text-center">
                                     Lihat Detail
                                 </a>
                             </div>

@@ -30,16 +30,44 @@
                     Dokumen Wajib
                 </a>
 
-                <a href="{{ route('admin.packages.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.packages.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
-                    Takedown Paket
+                <a href="{{ route('admin.packages.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.packages.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Moderasi & Takedown
                 </a>
 
-                <a href="{{ route('admin.transactions.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.transactions.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                <a href="{{ route('admin.inspirations.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.inspirations.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Inspirasi
+                </a>
+
+                <a href="{{ route('admin.reviews.reports') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.reviews.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Laporan Review
+                </a>
+
+                <a href="{{ route('admin.disputes.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.disputes.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Sengketa
+                </a>
+
+                <a href="{{ route('admin.transactions.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.transactions.index') || request()->routeIs('admin.transactions.show') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
                     Monitoring Transaksi
                 </a>
 
-                <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.users.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                <a href="{{ route('admin.transactions.history') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.transactions.history') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Riwayat Transaksi
+                </a>
+
+                <a href="{{ route('admin.subscriptions.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.subscriptions.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Langganan & Paket
+                </a>
+
+                <a href="{{ route('admin.users.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.users.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
                     Manajemen Pengguna
+                </a>
+
+                <a href="{{ route('admin.settings.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.settings.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Pengaturan Sistem
+                </a>
+
+                <a href="{{ route('admin.audit-logs.index') }}" class="flex items-center gap-3 px-4 py-2.5 {{ request()->routeIs('admin.audit-logs.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
+                    Audit Log
                 </a>
 
                 <a href="{{ route('admin.maintenance.index') }}" class="flex items-center gap-3 px-4 py-3 {{ request()->routeIs('admin.maintenance.*') ? 'bg-slate-800 text-white font-medium' : 'text-slate-400 hover:bg-slate-800 hover:text-white' }} rounded-lg text-sm transition-colors">
@@ -63,6 +91,7 @@
         <header class="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-6 sticky top-0 z-50 shadow-sm">
             <div class="text-lg font-semibold text-gray-800">Admin Panel</div>
             <div class="flex items-center gap-4">
+                @include('components.notification-bell')
                 <span class="text-sm font-medium text-gray-500">{{ Auth::user()->name }}</span>
                 <form method="POST" action="{{ route('logout') }}" class="lg:hidden">
                     @csrf

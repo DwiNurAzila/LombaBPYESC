@@ -7,6 +7,7 @@ use App\Models\VendorProfile;
 use App\Models\VendorVerification;
 use App\Models\VendorVerificationDetail;
 use App\Models\VerificationDocument;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -136,6 +137,13 @@ class VendorOnboardingController extends Controller
                 'verification_status' => VendorVerificationStatus::PENDING,
                 'rejection_reason' => null,
             ], $legacyPaths));
+
+            NotificationService::notifyAdmins(
+                'vendor_verification_submitted',
+                'Pengajuan Validasi Vendor Baru',
+                "Vendor {$vendor->brand_name} baru saja mengunggah dokumen validasi perusahaan.",
+                route('admin.verification.show', $vendor)
+            );
         });
 
         return redirect()->route('vendor.onboarding')

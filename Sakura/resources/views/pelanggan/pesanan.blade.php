@@ -3,42 +3,37 @@
 @section('title', 'Pesanan Saya - Sakura')
 
 @section('content')
-<div class="max-w-5xl mx-auto px-4 lg:px-8 py-12">
-    <p class="text-[10px] font-bold tracking-widest text-brown uppercase mb-2">Data Pribadi Pelanggan</p>
-    <h1 class="font-serif text-3xl text-darkbrown mb-2">Pesanan Saya</h1>
-    <p class="text-sm text-muted mb-8">Daftar pesanan milik <strong>{{ Auth::user()->email }}</strong>.</p>
+<div class="max-w-6xl mx-auto px-4 lg:px-8 py-10">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+        <div>
+            <h1 class="font-serif text-3xl text-darkbrown">Pesanan Saya</h1>
+            <p class="text-sm text-muted mt-1">Transaksi berjalan milik <strong>{{ Auth::user()->name }}</strong>.</p>
+        </div>
+        <a href="{{ route('pelanggan.riwayat') }}" class="text-xs font-semibold text-brown hover:underline">Lihat Riwayat Selesai / Dibatalkan →</a>
+    </div>
 
-    <div class="bg-white rounded-2xl border border-gray-200 overflow-hidden">
-        <table class="w-full text-sm text-left">
-            <thead class="bg-cream text-darkbrown border-b border-brown/10">
-                <tr>
-                    <th class="px-6 py-4">Paket</th>
-                    <th class="px-6 py-4">Vendor</th>
-                    <th class="px-6 py-4">Tanggal Acara</th>
-                    <th class="px-6 py-4">Total</th>
-                    <th class="px-6 py-4">Status</th>
-                    <th class="px-6 py-4 text-right">Detail</th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse($bookings as $booking)
-                <tr>
-                    <td class="px-6 py-4 font-semibold text-darkbrown">{{ $booking->package->name }}</td>
-                    <td class="px-6 py-4">{{ $booking->package->vendor->brand_name }}</td>
-                    <td class="px-6 py-4">{{ $booking->booking_date }}</td>
-                    <td class="px-6 py-4 font-semibold">Rp {{ number_format($booking->total_price, 0, ',', '.') }}</td>
-                    <td class="px-6 py-4 uppercase text-xs font-semibold">{{ $booking->status }}</td>
-                    <td class="px-6 py-4 text-right">
-                        <a href="{{ route('pelanggan.pesanan.show', $booking) }}" class="text-brown hover:underline text-xs font-medium">Lihat</a>
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="6" class="px-6 py-8 text-center text-muted">Belum ada pesanan.</td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
+    <div class="space-y-4">
+        @forelse($transactions as $trx)
+            <div class="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="font-mono text-xs text-muted">{{ $trx->transaction_code }}</span>
+                        <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold {{ $trx->status->badgeClass() }}">
+                            {{ $trx->status->label() }}
+                        </span>
+                    </div>
+                    <h2 class="font-serif text-xl text-darkbrown">{{ $trx->package?->name ?? 'Paket Khusus' }}</h2>
+                    <p class="text-xs text-muted">{{ $trx->vendorProfile->brand_name }} • Tanggal Acara: <strong>{{ $trx->event_date->format('d M Y') }}</strong> • Total: <strong>Rp {{ number_format($trx->total_amount, 0, ',', '.') }}</strong></p>
+                </div>
+                <a href="{{ route('pelanggan.transaksi.show', $trx) }}" class="bg-brown hover:bg-darkbrown text-white text-xs font-semibold px-5 py-2.5 rounded-xl text-center whitespace-nowrap">
+                    Detail Transaksi →
+                </a>
+            </div>
+        @empty
+            <div class="bg-cream rounded-2xl p-10 text-center border border-dashed border-brown/20">
+                <p class="text-sm text-muted">Belum ada pesanan berjalan. Ajukan konsultasi melalui katalog paket untuk memulai.</p>
+            </div>
+        @endforelse
     </div>
 </div>
 @endsection

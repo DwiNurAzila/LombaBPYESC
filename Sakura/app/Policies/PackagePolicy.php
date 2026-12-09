@@ -9,32 +9,38 @@ class PackagePolicy
 {
     public function viewAny(User $user): bool
     {
-        return $user->isVendor() && ($user->vendorProfile?->isApproved() ?? false);
+        return $user->isVendor() && ($user->freshVendorProfile()?->isApproved() ?? false);
     }
 
     public function view(User $user, Package $package): bool
     {
+        $vendor = $user->freshVendorProfile();
+
         return $user->isVendor()
-            && ($user->vendorProfile?->isApproved() ?? false)
-            && $user->vendorProfile->id === $package->vendor_id;
+            && ($vendor?->isApproved() ?? false)
+            && $vendor->id === $package->vendor_id;
     }
 
     public function create(User $user): bool
     {
-        return $user->isVendor() && ($user->vendorProfile?->isApproved() ?? false);
+        return $user->isVendor() && ($user->freshVendorProfile()?->isApproved() ?? false);
     }
 
     public function update(User $user, Package $package): bool
     {
+        $vendor = $user->freshVendorProfile();
+
         return $user->isVendor()
-            && ($user->vendorProfile?->isApproved() ?? false)
-            && $user->vendorProfile->id === $package->vendor_id;
+            && ($vendor?->isApproved() ?? false)
+            && $vendor->id === $package->vendor_id;
     }
 
     public function delete(User $user, Package $package): bool
     {
+        $vendor = $user->freshVendorProfile();
+
         return $user->isVendor()
-            && ($user->vendorProfile?->isApproved() ?? false)
-            && $user->vendorProfile->id === $package->vendor_id;
+            && ($vendor?->isApproved() ?? false)
+            && $vendor->id === $package->vendor_id;
     }
 }
