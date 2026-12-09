@@ -3,9 +3,9 @@
 @section('title', 'Pusat Sengketa - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Pusat Sengketa Transaksi</h1>
-        <p class="text-slate-500 text-sm mt-1">Tinjau sengketa beserta riwayat chat, rincian biaya terkunci, dan bukti transfer.</p>
+    @include('admin.partials.group-tabs', ['group' => 'transaksi'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Tinjau sengketa beserta riwayat chat, rincian biaya terkunci, dan bukti transfer.</p>
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">

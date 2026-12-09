@@ -3,9 +3,9 @@
 @section('title', 'Riwayat Transaksi - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Riwayat Transaksi</h1>
-        <p class="text-slate-500 text-sm mt-1">Daftar transaksi selesai (completed), dibatalkan (cancelled), atau kedaluwarsa (expired).</p>
+    @include('admin.partials.group-tabs', ['group' => 'transaksi'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Daftar transaksi selesai (completed), dibatalkan (cancelled), atau kedaluwarsa (expired).</p>
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">

@@ -3,9 +3,9 @@
 @section('title', 'Laporan Review - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Laporan Review Pelanggan</h1>
-        <p class="text-slate-500 text-sm mt-1">Tinjau laporan ulasan dan sembunyikan review yang melanggar ketentuan.</p>
+    @include('admin.partials.group-tabs', ['group' => 'moderasi'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Tinjau laporan ulasan dan sembunyikan review yang melanggar ketentuan.</p>
     </div>
 
     @if(session('success'))

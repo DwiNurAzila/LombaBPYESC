@@ -15,8 +15,8 @@
         <div class="max-w-7xl mx-auto px-4 lg:px-8 h-20 flex items-center justify-between">
             <!-- Logo -->
             <div class="flex items-center gap-2">
-                <div class="w-10 h-10 overflow-hidden rounded-md flex items-center justify-center bg-white shadow-sm border border-gray-100">
-                    <img src="{{ asset('images/logos/logo-sakura.jpeg') }}" alt="Logo Sakura" class="w-[150%] h-[150%] object-cover object-top">
+                <div class="w-10 h-10 overflow-hidden rounded-lg flex items-center justify-center bg-[#FDF8F0] shadow-sm border border-gray-100">
+                    <img src="{{ asset('images/logos/logo-sakura.jpeg') }}" alt="Logo Sakura" class="w-full h-full object-cover">
                 </div>
                 <div class="text-xl font-serif font-semibold text-darkbrown leading-tight">Sakura<span class="block text-[9px] font-sans font-normal tracking-widest text-muted uppercase">Wedding Companion</span></div>
             </div>

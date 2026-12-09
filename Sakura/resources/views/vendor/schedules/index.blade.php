@@ -3,10 +3,7 @@
 @section('title', 'Jadwal Pesanan - Sakura Vendor')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="font-serif text-3xl text-darkbrown">Jadwal Pesanan</h1>
-        <p class="text-sm text-muted mt-1">Daftar pesanan terkonfirmasi diurutkan berdasarkan tanggal acara.</p>
-    </div>
+    @include('vendor.partials.jadwal-tabs')
 
     <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-x-auto">
         <table class="w-full text-sm text-left">

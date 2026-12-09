@@ -3,9 +3,9 @@
 @section('title', 'Monetisasi & Langganan - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Verifikasi Pembayaran Langganan</h1>
-        <p class="text-slate-500 text-sm mt-1">Kelola aktivasi paket berbayar untuk Vendor dan Pelanggan.</p>
+    @include('admin.partials.group-tabs', ['group' => 'sistem'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Kelola aktivasi paket berbayar untuk Vendor dan Pelanggan.</p>
     </div>
 
     @if(session('success'))

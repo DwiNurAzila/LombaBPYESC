@@ -3,9 +3,9 @@
 @section('title', 'Audit Log - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Audit Log Aktivitas</h1>
-        <p class="text-slate-500 text-sm mt-1">Catatan perubahan rincian biaya, pembayaran, status transaksi, takedown, dan pengaturan sistem.</p>
+    @include('admin.partials.group-tabs', ['group' => 'sistem'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Catatan perubahan rincian biaya, pembayaran, status transaksi, takedown, dan pengaturan sistem.</p>
     </div>
 
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-x-auto">

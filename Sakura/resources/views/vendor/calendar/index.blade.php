@@ -3,10 +3,7 @@
 @section('title', 'Kalender Ketersediaan - Sakura Vendor')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="font-serif text-3xl text-darkbrown">Kalender Ketersediaan Vendor</h1>
-        <p class="text-sm text-muted mt-1">Kelola tanggal yang tersedia, ditahan (held), terisi (booked), atau diblokir manual.</p>
-    </div>
+    @include('vendor.partials.jadwal-tabs')
 
     @if(session('success'))
         <div class="bg-green-50 border-l-4 border-green-500 text-green-700 p-4 rounded-r-xl mb-6 text-sm">{{ session('success') }}</div>

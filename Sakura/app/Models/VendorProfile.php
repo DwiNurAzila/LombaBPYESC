@@ -84,6 +84,18 @@ class VendorProfile extends Model
         return $this->hasMany(VendorAvailability::class);
     }
 
+    public function pendingConsultationsCount(): int
+    {
+        return $this->consultations()->whereIn('status', ['pending', 'requested'])->count();
+    }
+
+    public function pendingPaymentsCount(): int
+    {
+        return Payment::whereHas('transaction', fn ($q) => $q->where('vendor_profile_id', $this->id))
+            ->whereIn('status', ['pending', 'awaiting_vendor_confirmation'])
+            ->count();
+    }
+
     public function recalculateRating(): void
     {
         $visible = $this->reviews()->where('is_hidden', false);

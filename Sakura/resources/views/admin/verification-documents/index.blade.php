@@ -3,9 +3,9 @@
 @section('title', 'Dokumen Wajib Verifikasi - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Daftar Dokumen Wajib Verifikasi</h1>
-        <p class="text-slate-500 text-sm mt-1">Atur dokumen yang harus diunggah vendor pada halaman Validasi Perusahaan tanpa perlu mengubah kode.</p>
+    @include('admin.partials.group-tabs', ['group' => 'sistem'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Atur dokumen yang harus diunggah vendor pada halaman Validasi Perusahaan tanpa perlu mengubah kode.</p>
     </div>
 
     @if(session('success'))

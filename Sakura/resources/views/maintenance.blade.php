@@ -19,7 +19,7 @@
             <!-- Logo -->
             <div class="flex justify-center mb-6">
                 <div class="w-16 h-16 overflow-hidden rounded-xl flex items-center justify-center bg-[#FDF8F0] shadow-sm">
-                    <img src="{{ asset('images/logos/logo-sakura.jpeg') }}" alt="Logo Sakura" class="w-[150%] h-[150%] object-cover object-top">
+                    <img src="{{ asset('images/logos/logo-sakura.jpeg') }}" alt="Logo Sakura" class="w-full h-full object-cover">
                 </div>
             </div>
 

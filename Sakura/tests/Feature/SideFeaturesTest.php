@@ -293,4 +293,60 @@ class SideFeaturesTest extends TestCase
 
         $this->assertSame('active', $pelanggan->fresh()->activeSubscription()?->status);
     }
+
+    public function test_admin_sidebar_tabs_badges_and_feature_flags(): void
+    {
+        $this->seed();
+        $admin = User::where('email', 'admin@sakura.test')->firstOrFail();
+
+        // Sidebar items <= 7 and tabbed routes render 200
+        $this->assertCount(7, \App\Services\AdminBadgeService::sidebarItems());
+
+        $response = $this->switchUser($admin)->get(route('admin.dashboard'));
+        $response->assertOk()
+            ->assertSee('Overview')
+            ->assertSee('Validasi Vendor')
+            ->assertSee('Transaksi')
+            ->assertSee('Moderasi')
+            ->assertSee('Inspirasi')
+            ->assertSee('Pengguna')
+            ->assertSee('Sistem')
+            ->assertSee('admin-profile-dropdown')
+            ->assertSee(route('notifications.index'));
+
+        foreach ([
+            route('admin.transactions.index'),
+            route('admin.transactions.history'),
+            route('admin.disputes.index'),
+            route('admin.packages.index'),
+            route('admin.reviews.reports'),
+            route('admin.settings.index'),
+            route('admin.documents.index'),
+            route('admin.maintenance.index'),
+            route('admin.audit-logs.index'),
+            route('admin.subscriptions.index'),
+        ] as $url) {
+            $this->get($url)->assertOk();
+        }
+
+        // Disabling one tab hides only that tab
+        config(['sakura_admin.features.disputes' => false]);
+        $this->get(route('admin.transactions.index'))
+            ->assertOk()
+            ->assertSee('Monitoring')
+            ->assertSee('Riwayat')
+            ->assertDontSee(route('admin.disputes.index'));
+
+        // Disabling all tabs of Moderasi hides the Moderasi sidebar item
+        config([
+            'sakura_admin.features.package_moderation' => false,
+            'sakura_admin.features.review_reports' => false,
+        ]);
+        $sidebarLabels = array_column(\App\Services\AdminBadgeService::sidebarItems(), 'label');
+        $this->assertNotContains('Moderasi', $sidebarLabels);
+
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertDontSee('title="Moderasi"', false);
+    }
 }

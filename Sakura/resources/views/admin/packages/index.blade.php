@@ -3,9 +3,9 @@
 @section('title', 'Moderasi & Takedown Paket - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Moderasi & Takedown Paket</h1>
-        <p class="text-slate-500 text-sm mt-1">Beri peringatan, tinjau banding vendor, takedown paket, atau pulihkan paket. Batas rating buruk saat ini: <strong>{{ $badRatingThreshold }}</strong>.</p>
+    @include('admin.partials.group-tabs', ['group' => 'moderasi'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Beri peringatan, tinjau banding vendor, takedown paket, atau pulihkan paket. Batas rating buruk saat ini: <strong>{{ $badRatingThreshold }}</strong>.</p>
     </div>
 
     @if(session('success'))

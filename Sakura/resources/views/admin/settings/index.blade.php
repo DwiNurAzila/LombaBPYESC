@@ -3,9 +3,9 @@
 @section('title', 'Pengaturan Sistem - Admin Sakura')
 
 @section('content')
-    <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-800">Pengaturan Sistem</h1>
-        <p class="text-slate-500 text-sm mt-1">Atur batas minimum DP, batas rating buruk, durasi held, masa tenggang, dan konfirmasi 2 arah.</p>
+    @include('admin.partials.group-tabs', ['group' => 'sistem'])
+    <div class="mb-4">
+        <p class="text-slate-600 text-sm">Atur batas minimum DP, batas rating buruk, durasi held, masa tenggang, dan konfirmasi 2 arah.</p>
     </div>
 
     @if(session('success'))

@@ -3,11 +3,9 @@
 @section('title', 'Monitoring Transaksi - Admin Sakura')
 
 @section('content')
-    <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-            <h1 class="text-2xl font-bold text-slate-800">Monitoring Transaksi (Read-Only)</h1>
-            <p class="text-slate-500 text-sm mt-1">Pantau seluruh transaksi, rincian biaya, dan bukti pembayaran secara transparan.</p>
-        </div>
+    @include('admin.partials.group-tabs', ['group' => 'transaksi'])
+    <div class="mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <p class="text-slate-600 text-sm">Pantau seluruh transaksi, rincian biaya, dan bukti pembayaran secara transparan.</p>
         <div class="flex gap-2 text-xs">
             @foreach(['all' => 'Semua', 'active' => 'Berjalan', 'history' => 'Selesai/Batal'] as $key => $label)
                 <a href="{{ route('admin.transactions.index', ['filter' => $key]) }}" class="px-3.5 py-2 rounded-lg border font-medium {{ $filter === $key ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200' }}">

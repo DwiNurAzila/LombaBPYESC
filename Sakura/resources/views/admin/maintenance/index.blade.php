@@ -3,9 +3,9 @@
 @section('title', 'Pengaturan Maintenance - Admin Sakura')
 
 @section('content')
-    <div class="mb-8">
-        <h1 class="text-2xl font-bold text-slate-800">Pengaturan Maintenance</h1>
-        <p class="text-slate-500 text-sm mt-1">Aktifkan mode perbaikan untuk menutup akses sementara bagi user atau vendor.</p>
+    @include('admin.partials.group-tabs', ['group' => 'sistem'])
+    <div class="mb-6">
+        <p class="text-slate-600 text-sm">Aktifkan mode perbaikan untuk menutup akses sementara bagi user atau vendor.</p>
     </div>
 
     @if(session('success'))
