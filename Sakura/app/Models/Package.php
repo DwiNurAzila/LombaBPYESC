@@ -47,7 +47,7 @@ class Package extends Model
     {
         $image = $this->images->firstWhere('is_cover', true) ?? $this->images->first();
         if ($image) {
-            return \Illuminate\Support\Facades\Storage::url($image->image_path);
+            return $image->publicUrl();
         }
 
         $gallery = $this->galleries->first();
@@ -56,6 +56,26 @@ class Package extends Model
         }
 
         return null;
+    }
+
+    public function coverThumbnailUrl(): ?string
+    {
+        $image = $this->images->firstWhere('is_cover', true) ?? $this->images->first();
+        if ($image) {
+            return $image->thumbnailUrl();
+        }
+
+        $gallery = $this->galleries->first();
+        if ($gallery) {
+            return \Illuminate\Support\Facades\Storage::url($gallery->file_path);
+        }
+
+        return null;
+    }
+
+    public function hasCoverImage(): bool
+    {
+        return $this->images()->where('is_cover', true)->exists();
     }
 
     public function vendor()
@@ -76,6 +96,11 @@ class Package extends Model
     public function galleries()
     {
         return $this->hasMany(PackageGallery::class);
+    }
+
+    public function portfolios()
+    {
+        return $this->hasMany(VendorPortfolio::class, 'package_id');
     }
 
     public function costBreakdowns()

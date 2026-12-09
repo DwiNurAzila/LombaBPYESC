@@ -3,6 +3,13 @@
 @section('title', $package->name . ' - Sakura')
 
 @section('content')
+@php
+    $gallerySlides = $package->images->map(fn ($img) => [
+        'src' => $img->publicUrl(),
+        'thumb' => $img->thumbnailUrl(),
+        'caption' => $img->caption ?? $package->name,
+    ])->values();
+@endphp
 <div class="max-w-7xl mx-auto px-4 lg:px-8 py-10">
     <a href="{{ route('pelanggan.katalog') }}" class="text-xs text-brown hover:underline">&larr; Kembali ke Katalog Paket</a>
 
@@ -20,18 +27,62 @@
         <!-- Detail Paket (Kiri 2 kolom) -->
         <div class="lg:col-span-2 space-y-6">
             <div class="bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-sm">
-                <div class="h-72 lg:h-96 bg-cream">
-                    @if($package->coverUrl())
-                        <img src="{{ $package->coverUrl() }}" alt="{{ $package->name }}" class="w-full h-full object-cover">
-                    @else
-                        <div class="w-full h-full flex items-center justify-center bg-peach/40 font-serif text-3xl text-darkbrown px-6 text-center">{{ $package->name }}</div>
+                <!-- Galeri Foto Interaktif -->
+                @if($gallerySlides->isNotEmpty())
+                    <div class="relative h-72 sm:h-96 bg-cream group">
+                        <img id="pkg-gallery-main"
+                             src="{{ $gallerySlides[0]['thumb'] }}"
+                             data-full-src="{{ $gallerySlides[0]['src'] }}"
+                             alt="{{ $gallerySlides[0]['caption'] }}"
+                             class="w-full h-full object-cover cursor-zoom-in">
+
+                        <button type="button"
+                                id="pkg-gallery-open-lightbox"
+                                class="absolute bottom-3 right-3 bg-black/65 hover:bg-black/85 text-white text-xs font-medium px-3 py-1.5 rounded-full flex items-center gap-1.5 backdrop-blur-xs transition-colors">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                            </svg>
+                            <span id="pkg-gallery-counter">1 / {{ $gallerySlides->count() }}</span>
+                        </button>
+
+                        @if($gallerySlides->count() > 1)
+                            <button type="button"
+                                    id="pkg-gallery-prev"
+                                    class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-darkbrown shadow flex items-center justify-center transition-colors"
+                                    aria-label="Foto sebelumnya">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                            </button>
+                            <button type="button"
+                                    id="pkg-gallery-next"
+                                    class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-darkbrown shadow flex items-center justify-center transition-colors"
+                                    aria-label="Foto berikutnya">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                        @endif
+                    </div>
+
+                    <p id="pkg-gallery-caption" class="px-6 pt-3 text-xs text-muted italic {{ empty($gallerySlides[0]['caption']) ? 'hidden' : '' }}">
+                        {{ $gallerySlides[0]['caption'] }}
+                    </p>
+
+                    @if($gallerySlides->count() > 1)
+                        <div class="p-4 flex gap-2.5 overflow-x-auto bg-cream/50 border-t border-gray-100">
+                            @foreach($gallerySlides as $idx => $slide)
+                                <button type="button"
+                                        data-pkg-thumb="{{ $idx }}"
+                                        class="pkg-thumb-btn relative h-16 w-24 shrink-0 rounded-xl overflow-hidden border-2 transition-all {{ $idx === 0 ? 'border-[#f4a6b7] ring-2 ring-[#f4a6b7]/40' : 'border-white opacity-75 hover:opacity-100' }}">
+                                    <img src="{{ $slide['thumb'] }}" alt="{{ $slide['caption'] }}" loading="lazy" class="w-full h-full object-cover">
+                                </button>
+                            @endforeach
+                        </div>
                     @endif
-                </div>
-                @if($package->images->count() > 1)
-                    <div class="p-4 grid grid-cols-4 gap-3 bg-cream/50 border-t border-gray-100">
-                        @foreach($package->images as $img)
-                            <img src="{{ Storage::url($img->image_path) }}" alt="Galeri" class="h-20 w-full object-cover rounded-xl border border-white">
-                        @endforeach
+                @else
+                    <div class="h-72 lg:h-96 bg-peach/30 flex flex-col items-center justify-center text-center px-6">
+                        <svg class="w-12 h-12 text-brown/50 mb-2" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <p class="font-serif text-xl text-darkbrown">{{ $package->name }}</p>
+                        <p class="text-xs text-muted mt-1">Belum ada foto galeri untuk paket ini</p>
                     </div>
                 @endif
                 <div class="p-6 lg:p-8">
@@ -141,4 +192,63 @@
         </div>
     </div>
 </div>
+
+@include('components.lightbox')
+
+@if($gallerySlides->isNotEmpty())
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var slides = @json($gallerySlides);
+    var packageTitle = @json($package->name);
+    var currentIndex = 0;
+
+    var mainImg = document.getElementById('pkg-gallery-main');
+    var counter = document.getElementById('pkg-gallery-counter');
+    var caption = document.getElementById('pkg-gallery-caption');
+    var prevBtn = document.getElementById('pkg-gallery-prev');
+    var nextBtn = document.getElementById('pkg-gallery-next');
+    var openBtn = document.getElementById('pkg-gallery-open-lightbox');
+    var thumbBtns = document.querySelectorAll('[data-pkg-thumb]');
+
+    function showSlide(idx) {
+        if (!slides.length || !mainImg) return;
+        currentIndex = (idx + slides.length) % slides.length;
+        var slide = slides[currentIndex];
+        mainImg.src = slide.thumb;
+        mainImg.alt = slide.caption || packageTitle;
+        if (counter) counter.textContent = (currentIndex + 1) + ' / ' + slides.length;
+        if (caption) {
+            caption.textContent = slide.caption || '';
+            caption.classList.toggle('hidden', !slide.caption);
+        }
+        thumbBtns.forEach(function (btn) {
+            var isActive = Number(btn.getAttribute('data-pkg-thumb')) === currentIndex;
+            btn.classList.toggle('border-[#f4a6b7]', isActive);
+            btn.classList.toggle('ring-2', isActive);
+            btn.classList.toggle('ring-[#f4a6b7]/40', isActive);
+            btn.classList.toggle('border-white', !isActive);
+            btn.classList.toggle('opacity-75', !isActive);
+        });
+    }
+
+    if (prevBtn) prevBtn.addEventListener('click', function () { showSlide(currentIndex - 1); });
+    if (nextBtn) nextBtn.addEventListener('click', function () { showSlide(currentIndex + 1); });
+
+    thumbBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            showSlide(Number(btn.getAttribute('data-pkg-thumb')));
+        });
+    });
+
+    function openLightboxAtCurrent() {
+        if (window.SakuraLightbox) {
+            window.SakuraLightbox.open(slides, currentIndex, packageTitle);
+        }
+    }
+
+    if (mainImg) mainImg.addEventListener('click', openLightboxAtCurrent);
+    if (openBtn) openBtn.addEventListener('click', openLightboxAtCurrent);
+});
+</script>
+@endif
 @endsection

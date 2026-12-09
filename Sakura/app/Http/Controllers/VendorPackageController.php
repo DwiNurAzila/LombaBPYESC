@@ -6,17 +6,26 @@ use App\Http\Requests\StorePackageRequest;
 use App\Http\Requests\UpdatePackageRequest;
 use App\Models\Package;
 use App\Models\PackageCategory;
+use App\Models\PackageImage;
+use App\Services\ImageUploadService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class VendorPackageController extends Controller
 {
+    public const MAX_IMAGES_PER_PACKAGE = 12;
+
+    public function __construct(private ImageUploadService $imageUploader)
+    {
+    }
+
     public function index()
     {
         Gate::authorize('viewAny', Package::class);
-        $vendor = auth()->user()->vendorProfile;
+        $vendor = auth()->user()->freshVendorProfile();
         $packages = $vendor->packages()
             ->with(['category', 'images', 'galleries'])
             ->latest()
@@ -36,27 +45,51 @@ class VendorPackageController extends Controller
     public function store(StorePackageRequest $request)
     {
         Gate::authorize('create', Package::class);
-        $vendor = auth()->user()->vendorProfile;
+        $vendor = auth()->user()->freshVendorProfile();
 
-        DB::transaction(function () use ($request, $vendor) {
-            $package = $vendor->packages()->create([
-                'package_category_id' => $request->package_category_id,
-                'name' => $request->name,
-                'description' => $request->description,
-                'base_price' => $request->base_price,
-                'guest_capacity' => $request->guest_capacity,
-                'duration_hours' => $request->duration_hours,
-                'location' => $request->location,
-                'venue_type' => $request->venue_type,
-                'status' => $request->status,
-                'has_catering' => $request->boolean('has_catering'),
-                'has_decoration' => $request->boolean('has_decoration'),
-                'has_documentation' => $request->boolean('has_documentation'),
+        $incomingCount = ($request->hasFile('cover_image') ? 1 : 0)
+            + count(array_filter($request->file('gallery_images', [])));
+
+        if ($incomingCount > self::MAX_IMAGES_PER_PACKAGE) {
+            throw ValidationException::withMessages([
+                'gallery_images' => 'Maksimal ' . self::MAX_IMAGES_PER_PACKAGE . ' foto per paket.',
             ]);
+        }
 
-            $this->syncImages($request, $package);
-            $this->syncDetails($request, $package);
-        });
+        if ($request->status === 'active' && !$request->hasFile('cover_image')) {
+            throw ValidationException::withMessages([
+                'status' => 'Paket tidak dapat diaktifkan tanpa foto cover. Unggah foto cover atau simpan sebagai draft.',
+            ]);
+        }
+
+        $uploadedFiles = [];
+
+        try {
+            DB::transaction(function () use ($request, $vendor, &$uploadedFiles) {
+                $package = $vendor->packages()->create([
+                    'package_category_id' => $request->package_category_id,
+                    'name' => $request->name,
+                    'description' => $request->description,
+                    'base_price' => $request->base_price,
+                    'guest_capacity' => $request->guest_capacity,
+                    'duration_hours' => $request->duration_hours,
+                    'location' => $request->location,
+                    'venue_type' => $request->venue_type,
+                    'status' => $request->status,
+                    'has_catering' => $request->boolean('has_catering'),
+                    'has_decoration' => $request->boolean('has_decoration'),
+                    'has_documentation' => $request->boolean('has_documentation'),
+                ]);
+
+                $this->syncImages($request, $package, $uploadedFiles);
+                $this->syncDetails($request, $package);
+            });
+        } catch (\Throwable $e) {
+            foreach ($uploadedFiles as $pair) {
+                $this->imageUploader->deletePair($pair['image_path'], $pair['thumbnail_path']);
+            }
+            throw $e;
+        }
 
         return redirect()->route('vendor.packages.index')->with('success', 'Paket berhasil ditambahkan.');
     }
@@ -74,27 +107,126 @@ class VendorPackageController extends Controller
     {
         Gate::authorize('update', $package);
 
-        DB::transaction(function () use ($request, $package) {
-            $package->update([
-                'package_category_id' => $request->package_category_id,
-                'name' => $request->name,
-                'description' => $request->description,
-                'base_price' => $request->base_price,
-                'guest_capacity' => $request->guest_capacity,
-                'duration_hours' => $request->duration_hours,
-                'location' => $request->location,
-                'venue_type' => $request->venue_type,
-                'status' => $package->is_taken_down ? 'takedown' : $request->status,
-                'has_catering' => $request->boolean('has_catering'),
-                'has_decoration' => $request->boolean('has_decoration'),
-                'has_documentation' => $request->boolean('has_documentation'),
-            ]);
+        $existingCount = $package->images()->count();
+        $incomingCount = ($request->hasFile('cover_image') ? 1 : 0)
+            + count(array_filter($request->file('gallery_images', [])));
 
-            $this->syncImages($request, $package, replaceCover: true);
-            $this->syncDetails($request, $package);
+        if (($existingCount + $incomingCount) > self::MAX_IMAGES_PER_PACKAGE) {
+            throw ValidationException::withMessages([
+                'gallery_images' => 'Maksimal ' . self::MAX_IMAGES_PER_PACKAGE . ' foto per paket (saat ini tersimpan ' . $existingCount . ' foto).',
+            ]);
+        }
+
+        $uploadedFiles = [];
+
+        try {
+            DB::transaction(function () use ($request, $package, &$uploadedFiles) {
+                $targetStatus = $package->is_taken_down ? 'takedown' : $request->status;
+
+                $package->update([
+                    'package_category_id' => $request->package_category_id,
+                    'name' => $request->name,
+                    'description' => $request->description,
+                    'base_price' => $request->base_price,
+                    'guest_capacity' => $request->guest_capacity,
+                    'duration_hours' => $request->duration_hours,
+                    'location' => $request->location,
+                    'venue_type' => $request->venue_type,
+                    'status' => $targetStatus,
+                    'has_catering' => $request->boolean('has_catering'),
+                    'has_decoration' => $request->boolean('has_decoration'),
+                    'has_documentation' => $request->boolean('has_documentation'),
+                ]);
+
+                $this->applyExistingImageMetadata($request, $package);
+                $this->syncImages($request, $package, $uploadedFiles);
+                $this->syncDetails($request, $package);
+
+                if ($targetStatus === 'active' && !$package->hasCoverImage()) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Paket tidak dapat diaktifkan tanpa foto cover. Unggah atau pilih 1 foto cover terlebih dahulu.',
+                    ]);
+                }
+            });
+        } catch (\Throwable $e) {
+            foreach ($uploadedFiles as $pair) {
+                $this->imageUploader->deletePair($pair['image_path'], $pair['thumbnail_path']);
+            }
+            throw $e;
+        }
+
+        return redirect()->route('vendor.packages.edit', $package)->with('success', 'Paket & galeri foto berhasil diperbarui.');
+    }
+
+    public function setCover(Package $package, PackageImage $image)
+    {
+        Gate::authorize('update', $package);
+
+        if ($image->package_id !== $package->id) {
+            abort(404);
+        }
+
+        DB::transaction(function () use ($package, $image) {
+            $package->images()->update(['is_cover' => false]);
+            $image->update(['is_cover' => true]);
         });
 
-        return redirect()->route('vendor.packages.index')->with('success', 'Paket berhasil diperbarui.');
+        return back()->with('success', 'Foto cover paket berhasil diperbarui.');
+    }
+
+    public function reorderImages(Request $request, Package $package)
+    {
+        Gate::authorize('update', $package);
+
+        $validated = $request->validate([
+            'orders' => 'required|array',
+            'orders.*' => 'integer|min:0|max:999',
+            'captions' => 'nullable|array',
+            'captions.*' => 'nullable|string|max:255',
+        ]);
+
+        foreach ($validated['orders'] as $imageId => $sortOrder) {
+            $img = $package->images()->where('id', $imageId)->first();
+            if ($img) {
+                $img->update([
+                    'sort_order' => (int) $sortOrder,
+                    'caption' => array_key_exists($imageId, $validated['captions'] ?? [])
+                        ? (trim((string) $validated['captions'][$imageId]) ?: null)
+                        : $img->caption,
+                ]);
+            }
+        }
+
+        return back()->with('success', 'Urutan dan keterangan foto paket berhasil disimpan.');
+    }
+
+    public function destroyImage(Package $package, PackageImage $image)
+    {
+        Gate::authorize('update', $package);
+
+        if ($image->package_id !== $package->id) {
+            abort(404);
+        }
+
+        $wasCover = $image->is_cover;
+        $this->imageUploader->deletePair($image->image_path, $image->thumbnail_url);
+        $package->galleries()->where('file_path', $image->image_path)->delete();
+        $image->delete();
+
+        $note = 'Foto berhasil dihapus.';
+
+        if ($wasCover) {
+            $nextCover = $package->images()->orderBy('sort_order')->orderBy('id')->first();
+            if ($nextCover) {
+                $nextCover->update(['is_cover' => true]);
+                $note = 'Foto cover dihapus. Foto urutan pertama otomatis dijadikan cover baru.';
+            } elseif ($package->status === 'active') {
+                $package->update(['status' => 'draft']);
+                $note = 'Semua foto terhapus sehingga status paket diubah ke Draft hingga foto cover baru diunggah.';
+            }
+        }
+
+        return back()->with('success', $note);
     }
 
     public function destroy(Package $package)
@@ -102,7 +234,7 @@ class VendorPackageController extends Controller
         Gate::authorize('delete', $package);
 
         foreach ($package->images as $img) {
-            Storage::disk('public')->delete($img->image_path);
+            $this->imageUploader->deletePair($img->image_path, $img->thumbnail_url);
         }
         foreach ($package->galleries as $gallery) {
             Storage::disk('public')->delete($gallery->file_path);
@@ -114,46 +246,80 @@ class VendorPackageController extends Controller
         return redirect()->route('vendor.packages.index')->with('success', 'Paket berhasil dihapus.');
     }
 
-    private function syncImages(Request $request, Package $package, bool $replaceCover = false): void
+    private function applyExistingImageMetadata(Request $request, Package $package): void
+    {
+        $existingMeta = $request->input('existing_images', []);
+        if (is_array($existingMeta)) {
+            foreach ($existingMeta as $imageId => $attrs) {
+                $img = $package->images()->where('id', $imageId)->first();
+                if (!$img || !is_array($attrs)) {
+                    continue;
+                }
+                $img->update([
+                    'sort_order' => max(0, (int) ($attrs['sort_order'] ?? $img->sort_order)),
+                    'caption' => trim((string) ($attrs['caption'] ?? '')) ?: null,
+                ]);
+            }
+        }
+
+        if ($request->filled('selected_cover_id')) {
+            $selected = $package->images()->where('id', (int) $request->selected_cover_id)->first();
+            if ($selected) {
+                $package->images()->update(['is_cover' => false]);
+                $selected->update(['is_cover' => true]);
+            }
+        }
+    }
+
+    private function syncImages(Request $request, Package $package, array &$uploadedFiles): void
     {
         if ($request->hasFile('cover_image')) {
-            if ($replaceCover) {
-                foreach ($package->images()->where('is_cover', true)->get() as $oldImg) {
-                    Storage::disk('public')->delete($oldImg->image_path);
-                    $oldImg->delete();
-                }
-                foreach ($package->galleries as $oldGallery) {
-                    Storage::disk('public')->delete($oldGallery->file_path);
-                    $oldGallery->delete();
-                }
-            }
+            $package->images()->update(['is_cover' => false]);
+            $stored = $this->imageUploader->storeWithThumbnail(
+                $request->file('cover_image'),
+                "packages/{$package->id}",
+                'cover_image'
+            );
+            $uploadedFiles[] = $stored;
 
-            $path = $request->file('cover_image')->store('packages', 'public');
             $package->images()->create([
-                'image_path' => $path,
+                'image_path' => $stored['image_path'],
+                'thumbnail_url' => $stored['thumbnail_path'],
+                'caption' => trim((string) $request->input('cover_caption', '')) ?: null,
                 'is_cover' => true,
                 'sort_order' => 0,
             ]);
             $package->galleries()->create([
-                'file_path' => $path,
+                'file_path' => $stored['image_path'],
                 'type' => 'image',
             ]);
         }
 
         if ($request->hasFile('gallery_images')) {
-            $order = 1;
-            foreach ($request->file('gallery_images') as $file) {
+            $nextOrder = ((int) $package->images()->max('sort_order')) + 1;
+            $captions = $request->input('gallery_captions', []);
+
+            foreach ($request->file('gallery_images') as $idx => $file) {
                 if (!$file) {
                     continue;
                 }
-                $path = $file->store('packages', 'public');
+
+                $stored = $this->imageUploader->storeWithThumbnail(
+                    $file,
+                    "packages/{$package->id}",
+                    "gallery_images.{$idx}"
+                );
+                $uploadedFiles[] = $stored;
+
                 $package->images()->create([
-                    'image_path' => $path,
+                    'image_path' => $stored['image_path'],
+                    'thumbnail_url' => $stored['thumbnail_path'],
+                    'caption' => trim((string) ($captions[$idx] ?? '')) ?: null,
                     'is_cover' => false,
-                    'sort_order' => $order++,
+                    'sort_order' => $nextOrder++,
                 ]);
                 $package->galleries()->create([
-                    'file_path' => $path,
+                    'file_path' => $stored['image_path'],
                     'type' => 'image',
                 ]);
             }

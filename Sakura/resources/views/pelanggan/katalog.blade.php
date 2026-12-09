@@ -43,13 +43,16 @@
         @forelse($packages as $package)
             <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex flex-col hover:shadow-md transition-shadow">
                 <div class="relative h-52 bg-cream overflow-hidden">
-                    @if($package->coverUrl())
-                        <img src="{{ $package->coverUrl() }}" alt="{{ $package->name }}" class="w-full h-full object-cover">
+                    @if($package->coverThumbnailUrl())
+                        <img src="{{ $package->coverThumbnailUrl() }}" alt="{{ $package->name }}" loading="lazy" class="w-full h-full object-cover">
                     @else
                         <div class="w-full h-full flex items-center justify-center bg-peach/40 font-serif text-lg text-darkbrown px-4 text-center">{{ $package->name }}</div>
                     @endif
                     <span class="absolute top-3 right-3 bg-darkbrown/80 text-white text-[10px] px-2.5 py-1 rounded-full">{{ $package->location }}</span>
                     <span class="absolute top-3 left-3 bg-white/90 text-darkbrown text-[10px] font-semibold uppercase px-2.5 py-1 rounded-full">{{ $package->venue_type }}</span>
+                    @if($package->images->count() > 1)
+                        <span class="absolute bottom-2.5 right-2.5 bg-black/60 text-white text-[10px] font-medium px-2 py-0.5 rounded-full">{{ $package->images->count() }} Foto</span>
+                    @endif
                 </div>
                 <div class="p-5 flex-1 flex flex-col">
                     <div class="flex justify-between items-center text-[11px] text-brown font-semibold mb-1">

@@ -3,6 +3,8 @@
 @section('title', 'Kelola Paket - Sakura Vendor')
 
 @section('content')
+    @include('vendor.partials.catalog-tabs')
+
     <div class="mb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
         <div>
             <h1 class="font-serif text-2xl text-darkbrown">Daftar Paket Layanan</h1>
@@ -20,12 +22,15 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @forelse($packages as $package)
         <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 flex flex-col justify-between">
-            @if($package->coverUrl())
-                <div class="h-44 w-full overflow-hidden">
-                    <img src="{{ $package->coverUrl() }}" alt="{{ $package->name }}" class="w-full h-full object-cover">
+            @if($package->coverThumbnailUrl())
+                <div class="relative h-44 w-full overflow-hidden">
+                    <img src="{{ $package->coverThumbnailUrl() }}" alt="{{ $package->name }}" loading="lazy" class="w-full h-full object-cover">
+                    <span class="absolute bottom-2 right-2 bg-darkbrown/80 text-white text-[10px] font-medium px-2 py-0.5 rounded-full">
+                        {{ $package->images->count() }} Foto
+                    </span>
                 </div>
             @else
-                <div class="h-44 w-full bg-cream flex items-center justify-center text-xs text-muted">Tidak ada gambar cover</div>
+                <div class="h-44 w-full bg-cream flex items-center justify-center text-xs text-muted">Tidak ada foto cover</div>
             @endif
 
             <div class="p-5 flex-1 flex flex-col">

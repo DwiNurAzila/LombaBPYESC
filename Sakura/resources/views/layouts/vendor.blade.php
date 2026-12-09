@@ -104,7 +104,7 @@
 
             <!-- Seksi: KATALOG -->
             <p class="sidebar-section-label px-4 pt-2 pb-0.5 text-[10px] font-semibold tracking-wider uppercase text-white/60">Katalog</p>
-            @php $pkgActive = request()->routeIs('vendor.packages.*'); @endphp
+            @php $pkgActive = request()->routeIs('vendor.packages.*', 'vendor.portfolios.*'); @endphp
             <a href="{{ route('vendor.packages.index') }}" title="Kelola Paket" onclick="closeVendorDrawer()"
                class="sidebar-link flex items-center justify-between gap-3 min-h-[42px] px-4 py-2.5 rounded-r-xl text-sm transition-colors border-l-[3px] {{ $pkgActive ? 'bg-white/15 text-white font-medium border-[#f4a6b7]' : ($isVendorApproved ? 'text-[#F5ECE4] hover:bg-white/10 hover:text-white border-transparent' : 'text-[#F5ECE4]/70 hover:bg-white/5 border-transparent') }}">
                 <span class="flex items-center gap-3 min-w-0">

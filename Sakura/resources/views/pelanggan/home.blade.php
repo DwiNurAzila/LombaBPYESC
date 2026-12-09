@@ -188,8 +188,8 @@
                     <div class="bg-white rounded-2xl overflow-hidden shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] border border-gray-100 flex flex-col group">
                         <!-- Gambar Paket -->
                         <div class="relative h-56 overflow-hidden bg-cream">
-                            @if($package->coverUrl())
-                                <img src="{{ $package->coverUrl() }}" alt="{{ $package->name }}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                            @if($package->coverThumbnailUrl())
+                                <img src="{{ $package->coverThumbnailUrl() }}" alt="{{ $package->name }}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                             @else
                                 <div class="w-full h-full flex items-center justify-center bg-peach/40 text-darkbrown font-serif text-lg px-4 text-center">
                                     {{ $package->name }}

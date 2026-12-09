@@ -27,6 +27,7 @@ use App\Http\Controllers\VendorCalendarController;
 use App\Http\Controllers\VendorConsultationController;
 use App\Http\Controllers\VendorOnboardingController;
 use App\Http\Controllers\VendorPackageController;
+use App\Http\Controllers\VendorPortfolioController;
 use App\Http\Controllers\VendorTransactionController;
 use App\Models\Consultation;
 use App\Models\OrderSchedule;
@@ -179,10 +180,11 @@ Route::middleware(['maintenance', 'auth', 'active', 'role:vendor'])->prefix('ven
 
     Route::get('/onboarding', [VendorOnboardingController::class, 'index'])->name('onboarding');
     Route::post('/onboarding', [VendorOnboardingController::class, 'store'])->name('onboarding.store');
+    Route::post('/onboarding/branding', [VendorOnboardingController::class, 'updateBranding'])->name('onboarding.branding');
     Route::get('/onboarding/document/{detail}', [VendorOnboardingController::class, 'viewOwnDocument'])->name('onboarding.document');
 
     Route::middleware('vendor.approved')->group(function () {
-        // CRUD Paket & Banding Takedown
+        // CRUD Paket, Galeri Foto & Banding Takedown
         Route::get('/packages', [VendorPackageController::class, 'index'])->name('packages.index');
         Route::get('/packages/create', [VendorPackageController::class, 'create'])->name('packages.create');
         Route::post('/packages', [VendorPackageController::class, 'store'])->name('packages.store');
@@ -190,6 +192,20 @@ Route::middleware(['maintenance', 'auth', 'active', 'role:vendor'])->prefix('ven
         Route::put('/packages/{package}', [VendorPackageController::class, 'update'])->name('packages.update');
         Route::delete('/packages/{package}', [VendorPackageController::class, 'destroy'])->name('packages.destroy');
         Route::post('/packages/{package}/appeal', [AdminPackageController::class, 'appeal'])->name('packages.appeal');
+        Route::patch('/packages/{package}/images/{image}/cover', [VendorPackageController::class, 'setCover'])->name('packages.images.cover');
+        Route::patch('/packages/{package}/images/reorder', [VendorPackageController::class, 'reorderImages'])->name('packages.images.reorder');
+        Route::delete('/packages/{package}/images/{image}', [VendorPackageController::class, 'destroyImage'])->name('packages.images.destroy');
+
+        // Tab Portofolio Vendor (Album & Galeri)
+        Route::get('/portofolio', [VendorPortfolioController::class, 'index'])->name('portfolios.index');
+        Route::get('/portofolio/create', [VendorPortfolioController::class, 'create'])->name('portfolios.create');
+        Route::post('/portofolio', [VendorPortfolioController::class, 'store'])->name('portfolios.store');
+        Route::get('/portofolio/{portfolio}/edit', [VendorPortfolioController::class, 'edit'])->name('portfolios.edit');
+        Route::put('/portofolio/{portfolio}', [VendorPortfolioController::class, 'update'])->name('portfolios.update');
+        Route::delete('/portofolio/{portfolio}', [VendorPortfolioController::class, 'destroy'])->name('portfolios.destroy');
+        Route::post('/portofolio/{portfolio}/images', [VendorPortfolioController::class, 'uploadImages'])->name('portfolios.images.store');
+        Route::patch('/portofolio/{portfolio}/images/{image}/cover', [VendorPortfolioController::class, 'setCover'])->name('portfolios.images.cover');
+        Route::delete('/portofolio/{portfolio}/images/{image}', [VendorPortfolioController::class, 'destroyImage'])->name('portfolios.images.destroy');
 
         // P2: Kalender Ketersediaan Vendor
         Route::get('/kalender', [VendorCalendarController::class, 'index'])->name('calendar.index');

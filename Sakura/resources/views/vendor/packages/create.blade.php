@@ -123,14 +123,27 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4 border-t border-gray-100">
+                <div class="pt-4 border-t border-gray-100 space-y-4">
                     <div>
-                        <label class="text-xs font-semibold text-darkbrown block mb-1">Foto Utama / Cover (Opsional)</label>
-                        <input type="file" name="cover_image" accept="image/*" class="w-full text-xs">
+                        <h3 class="text-sm font-semibold text-darkbrown">Galeri Foto Paket</h3>
+                        <p class="text-xs text-muted mt-0.5">Format JPG, PNG, atau WEBP (maks. 5 MB/file, total maksimal 12 foto). Paket berstatus Active wajib memiliki 1 foto cover.</p>
                     </div>
-                    <div>
-                        <label class="text-xs font-semibold text-darkbrown block mb-1">Foto Galeri Tambahan (Opsional)</label>
-                        <input type="file" name="gallery_images[]" accept="image/*" multiple class="w-full text-xs">
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-cream/60 rounded-2xl p-4 border border-brown/10">
+                            <label class="text-xs font-semibold text-darkbrown block mb-1">Foto Utama / Cover</label>
+                            <input type="file" name="cover_image" id="pkg-cover-input" accept="image/jpeg,image/png,image/webp" class="w-full text-xs">
+                            <input type="text" name="cover_caption" value="{{ old('cover_caption') }}" placeholder="Keterangan foto cover (opsional)" class="mt-2 w-full bg-white rounded-lg px-3 py-1.5 text-xs border border-gray-200">
+                            <div id="pkg-cover-preview" class="mt-2 hidden">
+                                <img src="" alt="Preview Cover" class="h-28 w-full object-cover rounded-xl border border-brown/20">
+                            </div>
+                        </div>
+                        <div class="bg-cream/60 rounded-2xl p-4 border border-brown/10">
+                            <label class="text-xs font-semibold text-darkbrown block mb-1">Foto Galeri Tambahan (Bisa pilih banyak sekaligus)</label>
+                            <input type="file" name="gallery_images[]" id="pkg-gallery-input" accept="image/jpeg,image/png,image/webp" multiple class="w-full text-xs">
+                            <p class="text-[11px] text-muted mt-1">Disarankan total 3-12 foto agar pelanggan melihat detail layanan Anda.</p>
+                            <div id="pkg-gallery-preview" class="mt-2 grid grid-cols-3 gap-2"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -140,4 +153,44 @@
             </form>
         </div>
     </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var coverInput = document.getElementById('pkg-cover-input');
+        var coverPreview = document.getElementById('pkg-cover-preview');
+        if (coverInput && coverPreview) {
+            coverInput.addEventListener('change', function () {
+                var file = coverInput.files && coverInput.files[0];
+                if (!file) {
+                    coverPreview.classList.add('hidden');
+                    return;
+                }
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    coverPreview.querySelector('img').src = e.target.result;
+                    coverPreview.classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        var galleryInput = document.getElementById('pkg-gallery-input');
+        var galleryPreview = document.getElementById('pkg-gallery-preview');
+        if (galleryInput && galleryPreview) {
+            galleryInput.addEventListener('change', function () {
+                galleryPreview.innerHTML = '';
+                Array.from(galleryInput.files || []).slice(0, 11).forEach(function (file) {
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        var img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.className = 'h-16 w-full object-cover rounded-lg border border-brown/20';
+                        galleryPreview.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+        }
+    });
+    </script>
 @endsection

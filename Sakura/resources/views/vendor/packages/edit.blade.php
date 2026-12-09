@@ -3,11 +3,32 @@
 @section('title', 'Edit Paket - Sakura Vendor')
 
 @section('content')
-    <div class="max-w-4xl mx-auto w-full">
-        <div class="mb-6">
-            <a href="{{ route('vendor.packages.index') }}" class="text-xs text-muted hover:text-brown">&larr; Kembali ke Daftar Paket</a>
-            <h1 class="font-serif text-2xl text-darkbrown mt-2">Edit Paket: {{ $package->name }}</h1>
+    <div class="max-w-5xl mx-auto w-full">
+        @include('vendor.partials.catalog-tabs')
+
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+                <a href="{{ route('vendor.packages.index') }}" class="text-xs text-muted hover:text-brown">&larr; Kembali ke Daftar Paket</a>
+                <h1 class="font-serif text-2xl text-darkbrown mt-2">Edit Paket: {{ $package->name }}</h1>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-cream text-darkbrown border border-brown/15">
+                Galeri: {{ $package->images->count() }} / 12 Foto
+            </span>
         </div>
+
+        @if(session('success'))
+            <div class="bg-green-50 border-l-4 border-green-500 text-green-700 p-4 rounded-r-xl mb-6 text-sm">{{ session('success') }}</div>
+        @endif
+
+        @if ($errors->any())
+            <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 rounded-r-xl mb-6 text-sm">
+                <ul class="list-disc pl-5">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
 
         <div class="bg-white rounded-3xl p-6 lg:p-8 shadow-sm border border-gray-100">
             <form action="{{ route('vendor.packages.update', $package) }}" method="POST" enctype="multipart/form-data" class="space-y-6">
@@ -59,8 +80,8 @@
                     <div>
                         <label class="text-xs font-semibold text-darkbrown block mb-1">Status <span class="text-red-500">*</span></label>
                         <select name="status" required class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
-                            <option value="active" {{ old('status', $package->status) === 'active' ? 'selected' : '' }}>Active</option>
-                            <option value="draft" {{ old('status', $package->status) === 'draft' ? 'selected' : '' }}>Draft</option>
+                            <option value="active" {{ old('status', $package->status) === 'active' ? 'selected' : '' }}>Active (Wajib ada foto cover)</option>
+                            <option value="draft" {{ old('status', $package->status) === 'draft' ? 'selected' : '' }}>Draft (Disembunyikan)</option>
                         </select>
                     </div>
                 </div>
@@ -74,18 +95,124 @@
                     </div>
                 </div>
 
-                <div class="pt-4 border-t border-gray-100">
-                    <label class="text-xs font-semibold text-darkbrown block mb-1">Ganti Foto Cover (Opsional)</label>
-                    @if($package->coverUrl())
-                        <img src="{{ $package->coverUrl() }}" alt="Cover" class="h-24 rounded-lg object-cover mb-2">
+                <!-- Manajemen Galeri Foto Paket -->
+                <div class="pt-6 border-t border-gray-100 space-y-5">
+                    <div>
+                        <h2 class="font-serif text-xl text-darkbrown">Galeri Foto Paket ({{ $package->images->count() }} / 12)</h2>
+                        <p class="text-xs text-muted mt-1">Atur urutan foto, edit keterangan, pilih foto cover, atau unggah foto tambahan (JPG/PNG/WEBP, maks. 5 MB/file).</p>
+                    </div>
+
+                    @if($package->images->isNotEmpty())
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                            @foreach($package->images as $img)
+                                <div class="rounded-2xl border {{ $img->is_cover ? 'border-[#f4a6b7] ring-2 ring-[#f4a6b7]/40 bg-cream/40' : 'border-gray-200 bg-white' }} overflow-hidden flex flex-col">
+                                    <div class="relative h-40 bg-cream">
+                                        <img src="{{ $img->thumbnailUrl() }}" alt="{{ $img->caption ?? $package->name }}" loading="lazy" class="w-full h-full object-cover">
+                                        @if($img->is_cover)
+                                            <span class="absolute top-2 left-2 bg-darkbrown text-white text-[10px] font-bold px-2.5 py-0.5 rounded-full">Cover Utama</span>
+                                        @endif
+                                    </div>
+                                    <div class="p-3 space-y-2.5 flex-1 flex flex-col">
+                                        <div class="grid grid-cols-3 gap-2 items-center">
+                                            <label class="text-[11px] font-semibold text-darkbrown">Urutan</label>
+                                            <input type="number"
+                                                   name="existing_images[{{ $img->id }}][sort_order]"
+                                                   value="{{ old("existing_images.{$img->id}.sort_order", $img->sort_order) }}"
+                                                   min="0"
+                                                   class="col-span-2 bg-cream rounded-lg px-2.5 py-1 text-xs border border-gray-200">
+                                        </div>
+                                        <div>
+                                            <label class="text-[11px] font-semibold text-darkbrown block mb-1">Keterangan Foto</label>
+                                            <input type="text"
+                                                   name="existing_images[{{ $img->id }}][caption]"
+                                                   value="{{ old("existing_images.{$img->id}.caption", $img->caption) }}"
+                                                   placeholder="Contoh: Pelaminan utama malam hari"
+                                                   class="w-full bg-cream rounded-lg px-2.5 py-1.5 text-xs border border-gray-200">
+                                        </div>
+                                        <div class="pt-2 mt-auto flex items-center gap-2 border-t border-gray-100">
+                                            @if(!$img->is_cover)
+                                                <button type="submit"
+                                                        form="pkg-set-cover-{{ $img->id }}"
+                                                        class="flex-1 bg-cream hover:bg-peach text-darkbrown text-[11px] font-semibold py-1.5 px-2 rounded-lg transition-colors">
+                                                    Jadikan Cover
+                                                </button>
+                                            @else
+                                                <span class="flex-1 text-center text-[11px] font-semibold text-emerald-700 py-1.5">Aktif Sebagai Cover</span>
+                                            @endif
+                                            <button type="submit"
+                                                    form="pkg-del-img-{{ $img->id }}"
+                                                    onclick="return confirm('Hapus foto ini dari galeri?');"
+                                                    class="bg-rose-50 hover:bg-rose-100 text-rose-600 text-[11px] font-semibold py-1.5 px-3 rounded-lg transition-colors">
+                                                Hapus
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="rounded-2xl border border-dashed border-amber-300 bg-amber-50 p-5 text-xs text-amber-800">
+                            Paket ini belum memiliki foto. Unggah foto cover agar paket dapat diaktifkan di katalog pelanggan.
+                        </div>
                     @endif
-                    <input type="file" name="cover_image" accept="image/*" class="w-full text-xs">
+
+                    @if($package->images->count() < 12)
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-cream/60 rounded-2xl p-4 border border-brown/10">
+                            <div>
+                                <label class="text-xs font-semibold text-darkbrown block mb-1">Unggah Cover Baru (Opsional)</label>
+                                <input type="file" name="cover_image" accept="image/jpeg,image/png,image/webp" class="w-full text-xs">
+                                <input type="text" name="cover_caption" placeholder="Keterangan cover baru (opsional)" class="mt-2 w-full bg-white rounded-lg px-3 py-1.5 text-xs border border-gray-200">
+                            </div>
+                            <div>
+                                <label class="text-xs font-semibold text-darkbrown block mb-1">Tambah Foto Galeri Sekaligus (Sisa kuota: {{ 12 - $package->images->count() }})</label>
+                                <input type="file" name="gallery_images[]" id="pkg-edit-gallery-input" accept="image/jpeg,image/png,image/webp" multiple class="w-full text-xs">
+                                <div id="pkg-edit-gallery-preview" class="mt-2 grid grid-cols-4 gap-2"></div>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
-                <div class="pt-4 border-t border-gray-100 flex justify-end">
+                <div class="pt-4 border-t border-gray-100 flex justify-end gap-3">
+                    <a href="{{ route('vendor.packages.index') }}" class="px-6 py-3 rounded-xl border border-gray-200 text-sm text-darkbrown hover:bg-gray-50">Kembali</a>
                     <button type="submit" class="bg-brown hover:bg-darkbrown text-white font-medium py-3 px-8 rounded-xl text-sm">Simpan Perubahan</button>
                 </div>
             </form>
         </div>
+
+        <!-- Form terpisah untuk aksi per-foto agar tidak nested form -->
+        @foreach($package->images as $img)
+            @if(!$img->is_cover)
+                <form id="pkg-set-cover-{{ $img->id }}" action="{{ route('vendor.packages.images.cover', [$package, $img]) }}" method="POST" class="hidden">
+                    @csrf
+                    @method('PATCH')
+                </form>
+            @endif
+            <form id="pkg-del-img-{{ $img->id }}" action="{{ route('vendor.packages.images.destroy', [$package, $img]) }}" method="POST" class="hidden">
+                @csrf
+                @method('DELETE')
+            </form>
+        @endforeach
     </div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var input = document.getElementById('pkg-edit-gallery-input');
+        var preview = document.getElementById('pkg-edit-gallery-preview');
+        if (input && preview) {
+            input.addEventListener('change', function () {
+                preview.innerHTML = '';
+                Array.from(input.files || []).forEach(function (file) {
+                    var reader = new FileReader();
+                    reader.onload = function (e) {
+                        var img = document.createElement('img');
+                        img.src = e.target.result;
+                        img.className = 'h-14 w-full object-cover rounded-lg border border-brown/20';
+                        preview.appendChild(img);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            });
+        }
+    });
+    </script>
 @endsection

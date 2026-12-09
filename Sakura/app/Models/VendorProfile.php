@@ -18,6 +18,7 @@ class VendorProfile extends Model
         'address',
         'description',
         'logo_path',
+        'cover_url',
         'rating',
         'review_count',
         'verification_status',
@@ -47,6 +48,23 @@ class VendorProfile extends Model
     public function packages()
     {
         return $this->hasMany(Package::class, 'vendor_id');
+    }
+
+    public function portfolios()
+    {
+        return $this->hasMany(VendorPortfolio::class, 'vendor_id')
+            ->orderByDesc('event_date')
+            ->orderByDesc('id');
+    }
+
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? \Illuminate\Support\Facades\Storage::url($this->logo_path) : null;
+    }
+
+    public function coverBannerUrl(): ?string
+    {
+        return $this->cover_url ? \Illuminate\Support\Facades\Storage::url($this->cover_url) : null;
     }
 
     public function verifications()

@@ -92,12 +92,33 @@ class PelangganController extends Controller
         return view('pelanggan.package-detail', compact('package', 'unavailableDates'));
     }
 
-    public function vendors()
+    public function vendors(Request $request)
     {
-        $vendors = VendorProfile::where('verification_status', VendorVerificationStatus::APPROVED->value)
-            ->withCount(['packages' => fn ($q) => $q->where('status', 'active')->where('is_taken_down', false)])
-            ->orderByDesc('rating')
-            ->get();
+        $query = VendorProfile::where('verification_status', VendorVerificationStatus::APPROVED->value)
+            ->withCount([
+                'packages' => fn ($q) => $q->where('status', 'active')->where('is_taken_down', false),
+                'portfolios' => fn ($q) => $q->where('status', 'visible'),
+            ]);
+
+        if ($request->filled('q')) {
+            $term = $request->string('q')->trim()->toString();
+            $query->where(function ($q) use ($term) {
+                $q->where('brand_name', 'like', "%{$term}%")
+                    ->orWhere('description', 'like', "%{$term}%")
+                    ->orWhere('address', 'like', "%{$term}%");
+            });
+        }
+
+        if ($request->filled('city')) {
+            $city = $request->string('city')->trim()->toString();
+            $query->where(function ($q) use ($city) {
+                $q->where('address', 'like', "%{$city}%")
+                    ->orWhereHas('portfolios', fn ($pq) => $pq->where('status', 'visible')->where('city', 'like', "%{$city}%"))
+                    ->orWhereHas('packages', fn ($pk) => $pk->where('status', 'active')->where('is_taken_down', false)->where('location', 'like', "%{$city}%"));
+            });
+        }
+
+        $vendors = $query->orderByDesc('rating')->get();
 
         return view('pelanggan.vendors', compact('vendors'));
     }
@@ -109,8 +130,9 @@ class PelangganController extends Controller
         }
 
         $vendor->load([
+            'portfolios' => fn ($q) => $q->where('status', 'visible')->with(['images', 'package']),
             'packages' => fn ($q) => $q->where('status', 'active')->where('is_taken_down', false)->with(['images', 'galleries']),
-            'reviews.user',
+            'reviews' => fn ($q) => $q->where('is_hidden', false)->with('user'),
         ]);
 
         return view('pelanggan.vendor-detail', compact('vendor'));

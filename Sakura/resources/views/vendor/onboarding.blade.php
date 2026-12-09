@@ -102,6 +102,55 @@
                 </div>
             </div>
 
+            <!-- Profil Katalog Vendor: Logo, Banner & Deskripsi -->
+            <div class="mt-6 bg-white rounded-3xl p-6 lg:p-8 shadow-sm border border-gray-100">
+                <div class="mb-5">
+                    <h2 class="font-serif text-xl text-darkbrown">Tampilan Profil Katalog (Logo &amp; Banner)</h2>
+                    <p class="text-xs text-muted mt-1">Atur logo, banner profil, dan deskripsi perusahaan yang ditampilkan pada Katalog Vendor untuk calon pelanggan.</p>
+                </div>
+
+                <form method="POST" action="{{ route('vendor.onboarding.branding') }}" enctype="multipart/form-data" class="space-y-5">
+                    @csrf
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-cream/60 rounded-2xl p-4 border border-brown/10">
+                            <label class="text-xs font-semibold text-darkbrown block mb-2">Logo Perusahaan (JPG/PNG/WEBP, maks. 5 MB)</label>
+                            @if($vendor->logoUrl())
+                                <img src="{{ $vendor->logoUrl() }}" alt="Logo {{ $vendor->brand_name }}" class="w-20 h-20 rounded-2xl object-cover border border-gray-200 mb-3 bg-white">
+                            @endif
+                            <input type="file" name="logo" accept="image/jpeg,image/png,image/webp" class="w-full text-xs">
+                        </div>
+                        <div class="bg-cream/60 rounded-2xl p-4 border border-brown/10">
+                            <label class="text-xs font-semibold text-darkbrown block mb-2">Banner Profil Vendor (JPG/PNG/WEBP, maks. 5 MB)</label>
+                            @if($vendor->coverBannerUrl())
+                                <img src="{{ $vendor->coverBannerUrl() }}" alt="Banner {{ $vendor->brand_name }}" class="w-full h-24 rounded-2xl object-cover border border-gray-200 mb-3">
+                            @endif
+                            <input type="file" name="banner" accept="image/jpeg,image/png,image/webp" class="w-full text-xs">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs font-semibold text-darkbrown block mb-1">Kota / Alamat Studio</label>
+                            <input type="text" name="address" value="{{ old('address', $vendor->address) }}" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                        </div>
+                        <div>
+                            <label class="text-xs font-semibold text-darkbrown block mb-1">Media Sosial</label>
+                            <input type="text" name="social_media" value="{{ old('social_media', $vendor->social_media) }}" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="text-xs font-semibold text-darkbrown block mb-1">Deskripsi Profil Perusahaan</label>
+                            <textarea name="description" rows="3" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">{{ old('description', $vendor->description) }}</textarea>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                        <button type="submit" class="bg-brown hover:bg-darkbrown text-white text-sm font-medium px-6 py-2.5 rounded-xl transition-colors">
+                            Simpan Profil &amp; Banner
+                        </button>
+                    </div>
+                </form>
+            </div>
+
         @else
             @if($vendor && $vendor->isRejected())
                 <div class="bg-red-50 border border-red-200 p-6 rounded-2xl mb-6">

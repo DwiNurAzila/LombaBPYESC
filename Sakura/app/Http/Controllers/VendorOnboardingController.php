@@ -7,6 +7,7 @@ use App\Models\VendorProfile;
 use App\Models\VendorVerification;
 use App\Models\VendorVerificationDetail;
 use App\Models\VerificationDocument;
+use App\Services\ImageUploadService;
 use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -164,6 +165,56 @@ class VendorOnboardingController extends Controller
         }
 
         return Storage::disk('local')->response($detail->file_path);
+    }
+
+    public function updateBranding(Request $request, ImageUploadService $imageUploader)
+    {
+        $user = auth()->user();
+        $vendor = VendorProfile::where('user_id', $user->id)->firstOrFail();
+
+        $validated = $request->validate([
+            'description' => 'nullable|string|max:2000',
+            'address' => 'nullable|string|max:500',
+            'social_media' => 'nullable|string|max:255',
+            'logo' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:5120',
+            'banner' => 'nullable|file|mimes:jpeg,png,jpg,webp|max:5120',
+        ], [
+            'logo.mimes' => 'Logo perusahaan harus berformat JPG, PNG, atau WEBP.',
+            'logo.max' => 'Ukuran logo maksimal 5 MB.',
+            'banner.mimes' => 'Banner profil harus berformat JPG, PNG, atau WEBP.',
+            'banner.max' => 'Ukuran banner profil maksimal 5 MB.',
+        ]);
+
+        $updates = [
+            'description' => $validated['description'] ?? $vendor->description,
+            'address' => $validated['address'] ?? $vendor->address,
+            'social_media' => $validated['social_media'] ?? $vendor->social_media,
+        ];
+
+        if ($request->hasFile('logo')) {
+            $storedLogo = $imageUploader->storeWithThumbnail(
+                $request->file('logo'),
+                "vendors/{$vendor->id}/logo",
+                'logo'
+            );
+            $imageUploader->deletePair($vendor->logo_path);
+            $updates['logo_path'] = $storedLogo['image_path'];
+        }
+
+        if ($request->hasFile('banner')) {
+            $storedBanner = $imageUploader->storeWithThumbnail(
+                $request->file('banner'),
+                "vendors/{$vendor->id}/banner",
+                'banner'
+            );
+            $imageUploader->deletePair($vendor->cover_url);
+            $updates['cover_url'] = $storedBanner['image_path'];
+        }
+
+        $vendor->update($updates);
+
+        return redirect()->route('vendor.onboarding')
+            ->with('success', 'Profil katalog (logo, banner, dan deskripsi perusahaan) berhasil diperbarui.');
     }
 
     private function sanitizeAllowedMimes(?string $mimes): string

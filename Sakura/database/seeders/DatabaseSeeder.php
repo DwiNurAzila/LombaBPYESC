@@ -21,10 +21,12 @@ use App\Models\SystemSetting;
 use App\Models\Transaction;
 use App\Models\TransactionQuote;
 use App\Models\User;
+use App\Models\VendorPortfolio;
 use App\Models\VendorProfile;
 use App\Models\VendorVerification;
 use App\Models\VendorVerificationDetail;
 use App\Models\VerificationDocument;
+use App\Services\ImageUploadService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -118,12 +120,17 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        $logoPath = $this->createDemoPublicImage('vendors/demo_logo.png', 'SJ WO');
+        $bannerPath = $this->createDemoPublicImage('vendors/demo_banner.png', 'Sekar Jagad Organizer');
+
         $vendorApprovedProfile = VendorProfile::updateOrCreate(
             ['user_id' => $vendorApprovedUser->id],
             [
                 'brand_name' => 'Sekar Jagad Wedding Organizer',
                 'address' => 'Jl. Kaliurang KM 6, Sleman, Yogyakarta',
                 'description' => 'Wedding organizer profesional spesialis pernikahan adat Jawa & modern intimate.',
+                'logo_path' => $logoPath,
+                'cover_url' => $bannerPath,
                 'business_whatsapp' => '081200000002',
                 'nib' => '9120102938475',
                 'npwp' => '09.123.456.7-542.000',
@@ -206,6 +213,7 @@ class DatabaseSeeder extends Seeder
             ],
         ];
 
+        $uploader = app(ImageUploadService::class);
         $firstPackage = null;
         foreach ($demoPackages as $pkgData) {
             $imageKey = $pkgData['image_key'];
@@ -217,17 +225,57 @@ class DatabaseSeeder extends Seeder
             );
             $firstPackage ??= $package;
 
-            $imgPath = $this->createDemoPublicImage("packages/demo_{$imageKey}.png", $package->name);
-            if ($package->images()->count() === 0) {
-                $package->images()->create([
-                    'image_path' => $imgPath,
-                    'is_cover' => true,
-                    'sort_order' => 0,
-                ]);
-                $package->galleries()->create([
-                    'file_path' => $imgPath,
-                    'type' => 'image',
-                ]);
+            $photoSpecs = [
+                ['suffix' => 'cover', 'caption' => 'Tampak Utama ' . $package->name, 'is_cover' => true],
+                ['suffix' => 'pelaminan', 'caption' => 'Area Pelaminan & Dekorasi Bunga Segar', 'is_cover' => false],
+                ['suffix' => 'tamu', 'caption' => 'Penataan Meja & Area Tamu VIP', 'is_cover' => false],
+                ['suffix' => 'lighting', 'caption' => 'Tata Cahaya & Suasana Acara', 'is_cover' => false],
+                ['suffix' => 'momen', 'caption' => 'Dokumentasi Momen Spesial Pengantin', 'is_cover' => false],
+            ];
+
+            if ($package->images()->count() < 4) {
+                $existingCount = $package->images()->count();
+                $hasCover = $package->images()->where('is_cover', true)->exists();
+
+                foreach ($photoSpecs as $idx => $spec) {
+                    if ($idx === 0 && $existingCount > 0) {
+                        $existingImg = $package->images()->first();
+                        if ($existingImg && empty($existingImg->thumbnail_url)) {
+                            $thumb = $uploader->ensureThumbnailForStoredImage(
+                                $existingImg->image_path,
+                                "packages/thumbs/demo_{$imageKey}_0.png"
+                            );
+                            $existingImg->update([
+                                'thumbnail_url' => $thumb,
+                                'caption' => $existingImg->caption ?? $spec['caption'],
+                                'is_cover' => true,
+                            ]);
+                        }
+                        continue;
+                    }
+
+                    $imgPath = $this->createDemoPublicImage(
+                        "packages/demo_{$imageKey}_{$spec['suffix']}.png",
+                        $package->name . ' #' . ($idx + 1)
+                    );
+                    $thumbPath = $uploader->ensureThumbnailForStoredImage(
+                        $imgPath,
+                        "packages/thumbs/demo_{$imageKey}_{$spec['suffix']}.png"
+                    );
+
+                    $package->images()->create([
+                        'image_path' => $imgPath,
+                        'thumbnail_url' => $thumbPath,
+                        'caption' => $spec['caption'],
+                        'is_cover' => !$hasCover && $idx === 0,
+                        'sort_order' => $idx,
+                    ]);
+                    $package->galleries()->create([
+                        'file_path' => $imgPath,
+                        'type' => 'image',
+                    ]);
+                    $hasCover = true;
+                }
             }
 
             if ($package->facilities()->count() === 0) {
@@ -243,6 +291,77 @@ class DatabaseSeeder extends Seeder
             if ($package->timelines()->count() === 0) {
                 $package->timelines()->create(['phase_title' => 'H-30', 'activity' => 'Technical meeting & finalisasi rundown dengan vendor.', 'sort_order' => 1]);
                 $package->timelines()->create(['phase_title' => 'Hari-H', 'activity' => 'Koordinasi penuh akad, resepsi, dan dokumentasi.', 'sort_order' => 2]);
+            }
+        }
+
+        // 4b. Demo Portofolio Vendor Approved (2 Album, 5 Foto/Album)
+        $demoPortfolios = [
+            [
+                'key' => 'jawa_yogya',
+                'title' => 'Pernikahan Adat Jawa Klasik - Yogyakarta',
+                'description' => 'Prosesi panggih dan resepsi sakral dengan dekorasi gebyok ukir jati, melati segar, dan pencahayaan hangat.',
+                'event_date' => now()->subMonths(2)->toDateString(),
+                'venue_type' => 'indoor',
+                'city' => 'Yogyakarta',
+                'package_id' => $firstPackage?->id,
+                'captions' => [
+                    'Dekorasi Pelaminan Gebyok Klasik',
+                    'Prosesi Akad Nikah Khidmat',
+                    'Momen Sungkeman Pengantin',
+                    'Penataan Meja Jamuan VIP',
+                    'Foto Keluarga & Tamu Undangan',
+                ],
+            ],
+            [
+                'key' => 'garden_bandung',
+                'title' => 'Resepsi Garden Pastel Intimate - Bandung',
+                'description' => 'Perayaan senja di taman terbuka dengan pergola bunga pastel, lampu gantung hangat, dan jamuan intimate.',
+                'event_date' => now()->subMonth()->toDateString(),
+                'venue_type' => 'outdoor',
+                'city' => 'Bandung',
+                'package_id' => null,
+                'captions' => [
+                    'Pergola Bunga Pastel di Taman',
+                    'Aisle Masuk Pengantin Outdoor',
+                    'Suasana Senja & String Lights',
+                    'First Dance di Area Taman',
+                    'Dokumentasi Sunset Pengantin',
+                ],
+            ],
+        ];
+
+        foreach ($demoPortfolios as $albumData) {
+            $album = VendorPortfolio::updateOrCreate(
+                ['vendor_id' => $vendorApprovedProfile->id, 'title' => $albumData['title']],
+                [
+                    'description' => $albumData['description'],
+                    'event_date' => $albumData['event_date'],
+                    'venue_type' => $albumData['venue_type'],
+                    'city' => $albumData['city'],
+                    'package_id' => $albumData['package_id'],
+                    'status' => 'visible',
+                ]
+            );
+
+            if ($album->images()->count() === 0) {
+                foreach ($albumData['captions'] as $idx => $caption) {
+                    $imgPath = $this->createDemoPublicImage(
+                        "portfolios/demo_{$albumData['key']}_{$idx}.png",
+                        $albumData['title'] . ' #' . ($idx + 1)
+                    );
+                    $thumbPath = $uploader->ensureThumbnailForStoredImage(
+                        $imgPath,
+                        "portfolios/thumbs/demo_{$albumData['key']}_{$idx}.png"
+                    );
+
+                    $album->images()->create([
+                        'image_url' => $imgPath,
+                        'thumbnail_url' => $thumbPath,
+                        'caption' => $caption,
+                        'is_cover' => $idx === 0,
+                        'order_index' => $idx,
+                    ]);
+                }
             }
         }
 
