@@ -73,6 +73,8 @@
                             @endauth
                         </div>
                     </div>
+
+                    <a href="{{ route('pelanggan.tentang') }}" class="{{ request()->routeIs('pelanggan.tentang') ? 'text-darkbrown border-b-2 border-brown pb-1' : 'hover:text-darkbrown transition-colors' }}">Tentang Kami</a>
                 @elseif(Auth::user()->isVendor())
                     <a href="{{ route('vendor.dashboard') }}" class="hover:text-darkbrown transition-colors">Panel Vendor</a>
                     <a href="{{ route('vendor.onboarding') }}" class="hover:text-darkbrown transition-colors">Validasi Perusahaan</a>
@@ -166,6 +168,7 @@
                     @endauth
                 </div>
             </div>
+            <a href="{{ route('pelanggan.tentang') }}" class="block py-1.5 font-semibold text-darkbrown">Tentang Kami</a>
         </div>
         @endif
     </header>
@@ -197,6 +200,7 @@
                     <h4 class="text-xs font-bold tracking-wider text-darkbrown uppercase mb-4">Dukungan</h4>
                     <ul class="space-y-2 text-sm text-muted">
                         <li><a href="{{ route('pelanggan.konsultasi') }}" class="hover:text-brown">Ajukan Konsultasi</a></li>
+                        <li><a href="{{ route('pelanggan.tentang') }}" class="hover:text-brown">Tentang Kami</a></li>
                         <li><a href="{{ route('register.vendor') }}" class="hover:text-brown">Daftar Mitra Vendor</a></li>
                         <li>Senin - Sabtu, 09:00-18:00 WIB</li>
                     </ul>

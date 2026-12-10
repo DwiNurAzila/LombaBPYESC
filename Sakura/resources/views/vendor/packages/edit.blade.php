@@ -61,6 +61,10 @@
                         <label class="text-xs font-semibold text-darkbrown block mb-1">Deskripsi Paket <span class="text-red-500">*</span></label>
                         <textarea name="description" rows="3" required class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">{{ old('description', $package->description) }}</textarea>
                     </div>
+                    <div class="md:col-span-2">
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Belum Termasuk / Exclude (Opsional, 1 item per baris)</label>
+                        <textarea name="excluded_items" rows="2" placeholder="Contoh:&#10;Sewa gedung / venue acara&#10;Biaya KUA &amp; akomodasi luar kota" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">{{ old('excluded_items', $package->excluded_items) }}</textarea>
+                    </div>
                     <div>
                         <label class="text-xs font-semibold text-darkbrown block mb-1">Harga Mulai Dari (Rp) <span class="text-red-500">*</span></label>
                         <input type="number" name="base_price" value="{{ old('base_price', $package->base_price) }}" required min="0" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
@@ -72,6 +76,15 @@
                     <div>
                         <label class="text-xs font-semibold text-darkbrown block mb-1">Kapasitas Tamu <span class="text-red-500">*</span></label>
                         <input type="number" name="guest_capacity" value="{{ old('guest_capacity', $package->guest_capacity) }}" required min="1" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                        <p class="text-[11px] text-muted mt-1">Jumlah tamu maksimum yang bisa dilayani paket ini.</p>
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Kapasitas Minimum (Tamu)</label>
+                        <input type="number" name="capacity_min" value="{{ old('capacity_min', $package->capacity_min) }}" min="1" placeholder="Otomatis 60% dari kapasitas" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
+                    </div>
+                    <div>
+                        <label class="text-xs font-semibold text-darkbrown block mb-1">Kapasitas Maksimum (Tamu)</label>
+                        <input type="number" name="capacity_max" value="{{ old('capacity_max', $package->capacity_max) }}" min="1" placeholder="Default: kapasitas tamu" class="w-full bg-cream rounded-xl px-4 py-2.5 text-sm">
                     </div>
                     <div>
                         <label class="text-xs font-semibold text-darkbrown block mb-1">Durasi Layanan (Jam) <span class="text-red-500">*</span></label>
@@ -92,6 +105,40 @@
                         <label class="flex items-center gap-2"><input type="checkbox" name="has_catering" value="1" {{ old('has_catering', $package->has_catering) ? 'checked' : '' }}> Katering</label>
                         <label class="flex items-center gap-2"><input type="checkbox" name="has_decoration" value="1" {{ old('has_decoration', $package->has_decoration) ? 'checked' : '' }}> Dekorasi</label>
                         <label class="flex items-center gap-2"><input type="checkbox" name="has_documentation" value="1" {{ old('has_documentation', $package->has_documentation) ? 'checked' : '' }}> Dokumentasi</label>
+                    </div>
+                </div>
+
+                <!-- Rincian Biaya Acuan: kategori pos dipakai kalkulator untuk skor fokus -->
+                <div class="pt-4 border-t border-gray-100">
+                    <label class="text-xs font-semibold text-darkbrown block mb-2">Rincian Biaya Acuan (Opsional)</label>
+                    <p class="text-[11px] text-muted mb-2">Kategori biaya dipakai kalkulator untuk mencocokkan fokus dana pelanggan (Venue, Katering, Dekorasi, Dokumentasi).</p>
+                    <div class="space-y-2">
+                        @php $breakdownRows = $package->costBreakdowns->count(); @endphp
+                        @foreach($package->costBreakdowns as $i => $item)
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+                                <input type="text" name="cost_breakdowns[{{ $i }}][item_name]" value="{{ old("cost_breakdowns.{$i}.item_name", $item->item_name) }}" placeholder="Item biaya" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                <select name="cost_breakdowns[{{ $i }}][pos_key]" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                    @foreach(\App\Enums\CostPos::options() as $posValue => $posLabel)
+                                        <option value="{{ $posValue }}" {{ old("cost_breakdowns.{$i}.pos_key", $item->pos_key ?? 'lainnya') === $posValue ? 'selected' : '' }}>{{ $posLabel }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="number" name="cost_breakdowns[{{ $i }}][estimated_price]" value="{{ old("cost_breakdowns.{$i}.estimated_price", $item->estimated_price) }}" placeholder="Estimasi harga (Rp)" min="0" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                <input type="text" name="cost_breakdowns[{{ $i }}][description]" value="{{ old("cost_breakdowns.{$i}.description", $item->description) }}" placeholder="Catatan item" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                            </div>
+                        @endforeach
+                        @for($i = $breakdownRows; $i < $breakdownRows + 2; $i++)
+                            <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+                                <input type="text" name="cost_breakdowns[{{ $i }}][item_name]" value="{{ old("cost_breakdowns.{$i}.item_name") }}" placeholder="Item biaya baru" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                <select name="cost_breakdowns[{{ $i }}][pos_key]" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                    <option value="lainnya">Kategori: Lainnya</option>
+                                    @foreach(\App\Enums\CostPos::options() as $posValue => $posLabel)
+                                        <option value="{{ $posValue }}" {{ old("cost_breakdowns.{$i}.pos_key") === $posValue ? 'selected' : '' }}>{{ $posLabel }}</option>
+                                    @endforeach
+                                </select>
+                                <input type="number" name="cost_breakdowns[{{ $i }}][estimated_price]" value="{{ old("cost_breakdowns.{$i}.estimated_price") }}" placeholder="Estimasi harga (Rp)" min="0" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                                <input type="text" name="cost_breakdowns[{{ $i }}][description]" value="{{ old("cost_breakdowns.{$i}.description") }}" placeholder="Catatan item" class="bg-cream rounded-lg px-3 py-2 text-xs">
+                            </div>
+                        @endfor
                     </div>
                 </div>
 

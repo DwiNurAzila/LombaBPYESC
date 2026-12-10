@@ -349,4 +349,82 @@ class SideFeaturesTest extends TestCase
             ->assertOk()
             ->assertDontSee('title="Moderasi"', false);
     }
+
+    public function test_admin_inspiration_color_palette_crud_and_customer_filtering(): void
+    {
+        Storage::fake('public');
+        $this->seed();
+
+        $admin = User::where('email', 'admin@sakura.test')->firstOrFail();
+        $pelanggan = User::where('email', 'pelanggan@sakura.test')->firstOrFail();
+
+        $this->switchUser($admin)->post(route('admin.inspirations.store'), [
+            'title' => 'Pelaminan Dusty Rose Romantis',
+            'theme' => 'Muslim Elegance',
+            'category_label' => 'DEKORASI AKAD INDOOR',
+            'palette_name' => 'Dusty Rose & Soft Mocha',
+            'color_palette' => ['#B8868A', '#7D5C58', '#F2DFDD'],
+            'curator_name' => 'Atelier Sakura Studio',
+            'estimated_budget' => 'Rp 30jt - 45jt',
+            'content' => 'Dekorasi lembut bertema dusty rose.',
+            'status' => 'published',
+            'images' => [UploadedFile::fake()->image('rose.jpg', 800, 600)],
+        ])->assertRedirect();
+
+        $insp = Inspiration::where('title', 'Pelaminan Dusty Rose Romantis')->firstOrFail();
+        $this->assertSame('Dusty Rose & Soft Mocha', $insp->palette_name);
+        $this->assertSame(['#B8868A', '#7D5C58', '#F2DFDD'], $insp->color_palette);
+
+        $this->switchUser($admin)->put(route('admin.inspirations.update', $insp), [
+            'title' => 'Pelaminan Dusty Rose Premium',
+            'theme' => 'Muslim Elegance',
+            'category_label' => 'DEKORASI AKAD INDOOR',
+            'origin_label' => 'Jakarta Selatan',
+            'palette_name' => 'Dusty Rose & Soft Mocha',
+            'color_palette' => ['#A16A70', '#6E4F4B', '#F4E4E2'],
+            'curator_name' => 'Atelier Sakura Studio',
+            'estimated_budget' => 'Rp 32jt - 48jt',
+            'info_highlights' => [
+                ['label' => 'DURASI', 'value' => '120 Menit'],
+                ['label' => 'LOKASI', 'value' => 'Ballroom Hotel'],
+            ],
+            'ritual_steps' => [
+                [
+                    'phase_label' => 'TAHAP AWAL',
+                    'title' => 'Prosesi Kedatangan Mempelai',
+                    'description' => 'Mempelai memasuki ruangan dengan iringan musik akustik.',
+                    'meaning' => 'Awal penyatuan dua keluarga.',
+                    'is_highlighted' => true,
+                ],
+            ],
+            'equipment_items' => [
+                [
+                    'title' => 'Backdrop Pelaminan Rose',
+                    'description' => 'Rangkaian bunga mawar segar dan kain draping.',
+                    'status_label' => 'TERSEDIA PAKET',
+                ],
+            ],
+            'content' => 'Dekorasi premium bertema dusty rose.',
+            'status' => 'published',
+        ])->assertRedirect();
+
+        $this->assertSame(['#A16A70', '#6E4F4B', '#F4E4E2'], $insp->fresh()->color_palette);
+        $this->assertSame('Jakarta Selatan', $insp->fresh()->origin_label);
+        $this->assertCount(1, $insp->fresh()->ritual_steps);
+        $this->assertCount(1, $insp->fresh()->equipment_items);
+
+        $this->switchUser($pelanggan)
+            ->get(route('pelanggan.inspirasi.index', ['palette' => 'Dusty Rose & Soft Mocha']))
+            ->assertOk()
+            ->assertSee('Pelaminan Dusty Rose Premium')
+            ->assertSee('#A16A70')
+            ->assertSee('Rp 32jt - 48jt');
+
+        $this->get(route('pelanggan.inspirasi.show', $insp))
+            ->assertOk()
+            ->assertSee('Dusty Rose &amp; Soft Mocha', false)
+            ->assertSee('Prosesi Kedatangan Mempelai')
+            ->assertSee('Backdrop Pelaminan Rose')
+            ->assertSee('Jakarta Selatan');
+    }
 }

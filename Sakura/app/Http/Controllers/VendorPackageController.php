@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StorePackageRequest;
 use App\Http\Requests\UpdatePackageRequest;
+use App\Enums\CostPos;
 use App\Models\Package;
 use App\Models\PackageCategory;
 use App\Models\PackageImage;
@@ -70,6 +71,7 @@ class VendorPackageController extends Controller
                     'package_category_id' => $request->package_category_id,
                     'name' => $request->name,
                     'description' => $request->description,
+                    'excluded_items' => $request->excluded_items,
                     'base_price' => $request->base_price,
                     'guest_capacity' => $request->guest_capacity,
                     'duration_hours' => $request->duration_hours,
@@ -79,7 +81,7 @@ class VendorPackageController extends Controller
                     'has_catering' => $request->boolean('has_catering'),
                     'has_decoration' => $request->boolean('has_decoration'),
                     'has_documentation' => $request->boolean('has_documentation'),
-                ]);
+                ] + $this->capacityPayload($request));
 
                 $this->syncImages($request, $package, $uploadedFiles);
                 $this->syncDetails($request, $package);
@@ -127,6 +129,7 @@ class VendorPackageController extends Controller
                     'package_category_id' => $request->package_category_id,
                     'name' => $request->name,
                     'description' => $request->description,
+                    'excluded_items' => $request->excluded_items,
                     'base_price' => $request->base_price,
                     'guest_capacity' => $request->guest_capacity,
                     'duration_hours' => $request->duration_hours,
@@ -136,7 +139,7 @@ class VendorPackageController extends Controller
                     'has_catering' => $request->boolean('has_catering'),
                     'has_decoration' => $request->boolean('has_decoration'),
                     'has_documentation' => $request->boolean('has_documentation'),
-                ]);
+                ] + $this->capacityPayload($request));
 
                 $this->applyExistingImageMetadata($request, $package);
                 $this->syncImages($request, $package, $uploadedFiles);
@@ -326,6 +329,24 @@ class VendorPackageController extends Controller
         }
     }
 
+    private function capacityPayload(Request $request): array
+    {
+        $max = (int) ($request->input('capacity_max') ?: $request->input('guest_capacity'));
+        $min = (int) ($request->input('capacity_min') ?: max(1, (int) floor($max * 0.6)));
+
+        return [
+            'capacity_min' => min($min, $max),
+            'capacity_max' => $max,
+        ];
+    }
+
+    private function normalizePosKey(?string $posKey): string
+    {
+        $allowed = array_map(fn (CostPos $pos) => $pos->value, CostPos::cases());
+
+        return in_array($posKey, $allowed, true) ? $posKey : CostPos::LAINNYA->value;
+    }
+
     private function syncDetails(Request $request, Package $package): void
     {
         if ($request->has('facilities')) {
@@ -354,6 +375,7 @@ class VendorPackageController extends Controller
                 }
                 $package->costBreakdowns()->create([
                     'item_name' => $itemName,
+                    'pos_key' => $this->normalizePosKey($item['pos_key'] ?? null),
                     'estimated_price' => max(0, (int) ($item['estimated_price'] ?? 0)),
                     'description' => trim((string) ($item['description'] ?? '')) ?: null,
                     'sort_order' => $order++,

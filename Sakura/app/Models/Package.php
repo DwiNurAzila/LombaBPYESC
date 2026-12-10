@@ -16,8 +16,11 @@ class Package extends Model
         'package_category_id',
         'name',
         'description',
+        'excluded_items',
         'base_price',
         'guest_capacity',
+        'capacity_min',
+        'capacity_max',
         'duration_hours',
         'location',
         'venue_type',
@@ -31,6 +34,8 @@ class Package extends Model
     ];
 
     protected $casts = [
+        'capacity_min' => 'integer',
+        'capacity_max' => 'integer',
         'has_catering' => 'boolean',
         'has_decoration' => 'boolean',
         'has_documentation' => 'boolean',
@@ -77,6 +82,32 @@ class Package extends Model
     public function hasCoverImage(): bool
     {
         return $this->images()->where('is_cover', true)->exists();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    public function excludedItemsList(): array
+    {
+        if (!empty(trim((string) $this->excluded_items))) {
+            $lines = preg_split('/\r\n|\r|\n/', (string) $this->excluded_items);
+            return array_values(array_filter(array_map('trim', $lines)));
+        }
+
+        $defaults = [
+            'Sewa gedung / venue acara di luar kesepakatan tertulis.',
+            'Akomodasi & transportasi keluarga inti dari luar kota.',
+            'Biaya administrasi KUA / Catatan Sipil serta mahar pernikahan.',
+        ];
+
+        if (!$this->has_catering) {
+            array_unshift($defaults, 'Katering prasmanan & pondokan tamu (tersedia sebagai add-on).');
+        }
+        if (!$this->has_documentation) {
+            $defaults[] = 'Dokumentasi foto & video hari-H (dapat ditambahkan saat konsultasi).';
+        }
+
+        return $defaults;
     }
 
     public function vendor()

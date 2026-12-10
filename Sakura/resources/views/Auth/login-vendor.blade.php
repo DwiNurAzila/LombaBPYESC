@@ -133,24 +133,6 @@
                 </button>
             </form>
 
-            <!-- TOMBOL TESTING (Hanya muncul di local) -->
-            @if(app()->environment('local'))
-            <div class="mt-4 pt-4 border-t border-dashed border-gray-300 shrink-0">
-                <p class="text-[10px] text-center text-gray-400 mb-2 uppercase tracking-widest">Demo Akun (Local Testing)</p>
-                <div class="flex flex-col gap-2">
-                    <button type="button" onclick="autoFillLogin('vendor_approved')" class="w-full bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 text-xs font-medium py-2 rounded-lg transition-colors">
-                        Auto-Fill Vendor (Approved)
-                    </button>
-                    <button type="button" onclick="autoFillLogin('vendor_pending')" class="w-full bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 text-xs font-medium py-2 rounded-lg transition-colors">
-                        Auto-Fill Vendor (Pending)
-                    </button>
-                    <button type="button" onclick="autoFillLogin('admin')" class="w-full bg-purple-50 text-purple-600 border border-purple-200 hover:bg-purple-100 text-xs font-medium py-2 rounded-lg transition-colors">
-                        Auto-Fill Akun Admin
-                    </button>
-                </div>
-            </div>
-            @endif
-
             <!-- Pemisah -->
             <div class="flex items-center gap-3 my-4 shrink-0">
                 <div class="flex-1 h-px bg-gray-200"></div>
@@ -172,7 +154,3 @@
         </section>
     </div>
 @endsection
-
-@if(app()->environment('local'))
-    <script src="{{ asset('js/testing-autofill.js') }}"></script>
-@endif

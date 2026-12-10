@@ -23,11 +23,11 @@
 
             <!-- Menu Tengah -->
             <nav class="hidden lg:flex items-center gap-8 text-sm font-medium text-muted">
-                <a href="#" class="text-darkbrown border-b-2 border-brown pb-1">Beranda</a>
-                <a href="#" class="hover:text-darkbrown transition-colors">Kalkulator Anggaran</a>
-                <a href="#" class="hover:text-darkbrown transition-colors">Jelajahi Vendor</a>
-                <a href="#" class="hover:text-darkbrown transition-colors">Inspirasi</a>
-                <a href="#" class="hover:text-darkbrown transition-colors">Tentang Kami</a>
+                <a href="{{ route('home') }}" class="hover:text-darkbrown transition-colors">Beranda</a>
+                <a href="{{ route('pelanggan.kalkulator') }}" class="hover:text-darkbrown transition-colors">Kalkulator Anggaran</a>
+                <a href="{{ route('pelanggan.vendors') }}" class="hover:text-darkbrown transition-colors">Jelajahi Vendor</a>
+                <a href="{{ route('pelanggan.inspirasi.index') }}" class="hover:text-darkbrown transition-colors">Inspirasi</a>
+                <a href="{{ route('pelanggan.tentang') }}" class="text-darkbrown border-b-2 border-brown pb-1">Tentang Kami</a>
             </nav>
 
             <!-- Profil Kanan -->

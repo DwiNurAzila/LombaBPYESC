@@ -52,6 +52,8 @@ Route::middleware(['maintenance', 'active'])->get('/', function () {
     return view('pelanggan.home', compact('featuredPackages'));
 })->name('home');
 
+Route::middleware(['maintenance', 'active'])->get('/tentang-kami', [PelangganController::class, 'tentang'])->name('pelanggan.tentang');
+
 // ==========================================
 // RUTE AUTENTIKASI (TAMU / GUEST)
 // ==========================================
@@ -135,6 +137,7 @@ Route::middleware(['maintenance', 'auth', 'active', 'role:pelanggan'])->group(fu
     Route::get('/kalkulator', [CalculatorController::class, 'index'])->name('pelanggan.kalkulator');
     Route::post('/kalkulator', [CalculatorController::class, 'calculate'])->name('pelanggan.kalkulator.calculate');
     Route::get('/kalkulator/{log}/pdf', [CalculatorController::class, 'downloadPdf'])->name('pelanggan.kalkulator.pdf');
+    Route::get('/kalkulator/{log}', [CalculatorController::class, 'show'])->name('pelanggan.kalkulator.show');
 
     Route::get('/pembanding', [PelangganController::class, 'pembanding'])->name('pelanggan.pembanding');
 

@@ -9,9 +9,19 @@ class CalculatorLog extends Model
 {
     use HasFactory;
 
-    protected $fillable = ['user_id', 'budget', 'venue_type', 'guest_count', 'result_json'];
+    protected $fillable = [
+        'user_id',
+        'budget',
+        'venue_type',
+        'guest_count',
+        'city',
+        'focus_json',
+        'input_hash',
+        'result_json',
+    ];
 
     protected $casts = [
+        'focus_json' => 'array',
         'result_json' => 'array',
     ];
 

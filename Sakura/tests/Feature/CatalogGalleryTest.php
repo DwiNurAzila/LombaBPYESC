@@ -328,6 +328,13 @@ class CatalogGalleryTest extends TestCase
 
         // Detail paket renders interactive gallery, thumbnails, and Lightbox markup (GAL-12)
         $package = $vendorApproved->packages()->where('status', 'active')->firstOrFail();
+        $package->images()->create([
+            'image_path' => 'packages/extra_test.png',
+            'thumbnail_url' => 'packages/thumbs/extra_test.png',
+            'caption' => 'Galeri kedua',
+            'is_cover' => false,
+            'sort_order' => 1,
+        ]);
         $this->get(route('pelanggan.paket.show', $package))
             ->assertOk()
             ->assertSee('sakura-lightbox')

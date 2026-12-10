@@ -140,27 +140,6 @@
                 </div>
             </div>
 
-            <!-- TOMBOL TESTING DEMO (Hanya muncul di local) -->
-            @if(app()->environment('local'))
-            <div class="mt-5 pt-4 border-t border-dashed border-gray-300 shrink-0">
-                <p class="text-[10px] text-center text-gray-400 mb-2 uppercase tracking-widest">Demo Akun (Local Testing)</p>
-                <div class="grid grid-cols-2 gap-2">
-                    <button type="button" onclick="autoFillLogin('pelanggan')" class="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 text-[11px] font-medium py-2 px-2 rounded-lg transition-colors">
-                        Pelanggan
-                    </button>
-                    <button type="button" onclick="autoFillLogin('vendor_approved')" class="bg-green-50 text-green-700 border border-green-200 hover:bg-green-100 text-[11px] font-medium py-2 px-2 rounded-lg transition-colors">
-                        Vendor (Approved)
-                    </button>
-                    <button type="button" onclick="autoFillLogin('vendor_pending')" class="bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 text-[11px] font-medium py-2 px-2 rounded-lg transition-colors">
-                        Vendor (Pending)
-                    </button>
-                    <button type="button" onclick="autoFillLogin('admin')" class="bg-purple-50 text-purple-700 border border-purple-200 hover:bg-purple-100 text-[11px] font-medium py-2 px-2 rounded-lg transition-colors">
-                        Admin
-                    </button>
-                </div>
-            </div>
-            @endif
-
             <div class="flex items-start gap-2 mt-4 lg:mt-6 text-[10px] lg:text-[11px] text-muted shrink-0">
                 <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
                 Privasi dan akses peran Anda dilindungi validasi sisi server.
@@ -168,7 +147,3 @@
         </section>
     </div>
 @endsection
-
-@if(app()->environment('local'))
-    <script src="{{ asset('js/testing-autofill.js') }}"></script>
-@endif

@@ -8,6 +8,7 @@ use App\Models\Booking;
 use App\Models\Cancellation;
 use App\Models\Consultation;
 use App\Models\Contract;
+use App\Models\Inspiration;
 use App\Models\Invoice;
 use App\Models\Package;
 use App\Models\PackageCategory;
@@ -31,39 +32,125 @@ class PelangganController extends Controller
 {
     public function katalog(Request $request)
     {
+        $baseQuery = Package::catalogVisible();
+
+        $totalCatalogPackages = (clone $baseQuery)->count();
+        $totalVerifiedVendors = VendorProfile::where('verification_status', VendorVerificationStatus::APPROVED->value)->count();
+        $locationCounts = (clone $baseQuery)
+            ->selectRaw('location, COUNT(*) as total')
+            ->whereNotNull('location')
+            ->groupBy('location')
+            ->orderByDesc('total')
+            ->pluck('total', 'location');
+
         $query = Package::catalogVisible()
-            ->with(['vendor', 'category', 'images', 'galleries']);
+            ->with(['vendor', 'category', 'images', 'galleries', 'facilities']);
 
         if ($request->filled('q')) {
             $term = $request->string('q')->trim()->toString();
             $query->where(function ($q) use ($term) {
                 $q->where('name', 'like', "%{$term}%")
                     ->orWhere('description', 'like', "%{$term}%")
-                    ->orWhere('location', 'like', "%{$term}%");
+                    ->orWhere('location', 'like', "%{$term}%")
+                    ->orWhereHas('vendor', fn ($vq) => $vq->where('brand_name', 'like', "%{$term}%"));
             });
         }
 
+        // Single location (backward compatible) or multiple locations[]
+        $selectedLocations = array_values(array_filter((array) $request->input('locations', [])));
         if ($request->filled('location')) {
-            $query->where('location', 'like', '%' . $request->string('location')->trim()->toString() . '%');
+            $selectedLocations[] = $request->string('location')->trim()->toString();
+        }
+        $selectedLocations = array_values(array_unique($selectedLocations));
+        if (!empty($selectedLocations)) {
+            $query->where(function ($q) use ($selectedLocations) {
+                foreach ($selectedLocations as $loc) {
+                    $q->orWhere('location', 'like', "%{$loc}%");
+                }
+            });
         }
 
+        // Single venue_type (backward compatible) or venue_types[]
+        $selectedVenueTypes = array_values(array_intersect(
+            (array) $request->input('venue_types', []),
+            ['indoor', 'outdoor', 'hybrid']
+        ));
         if ($request->filled('venue_type') && in_array($request->venue_type, ['indoor', 'outdoor', 'hybrid'], true)) {
-            $query->where('venue_type', $request->venue_type);
+            $selectedVenueTypes[] = $request->venue_type;
+        }
+        $selectedVenueTypes = array_values(array_unique($selectedVenueTypes));
+        if (!empty($selectedVenueTypes)) {
+            $query->whereIn('venue_type', $selectedVenueTypes);
+        }
+
+        // Single category (backward compatible) or categories[]
+        $selectedCategories = array_values(array_filter(array_map('intval', (array) $request->input('categories', []))));
+        if ($request->filled('category') && is_numeric($request->category)) {
+            $selectedCategories[] = (int) $request->category;
+        }
+        $selectedCategories = array_values(array_unique($selectedCategories));
+        if (!empty($selectedCategories)) {
+            $query->whereIn('package_category_id', $selectedCategories);
+        }
+
+        if ($request->filled('min_price') && is_numeric($request->min_price)) {
+            $query->where('base_price', '>=', (int) $request->min_price);
         }
 
         if ($request->filled('max_price') && is_numeric($request->max_price)) {
             $query->where('base_price', '<=', (int) $request->max_price);
         }
 
-        if ($request->filled('category')) {
-            $query->where('package_category_id', $request->category);
+        if ($request->filled('capacity_tier')) {
+            match ($request->capacity_tier) {
+                'intimate' => $query->where('guest_capacity', '<', 200),
+                'medium' => $query->whereBetween('guest_capacity', [200, 500]),
+                'grand' => $query->where('guest_capacity', '>', 500),
+                default => null,
+            };
         }
 
-        $packages = $query->latest()->get();
-        $categories = PackageCategory::orderBy('name')->get();
-        $locations = Package::catalogVisible()->distinct()->pluck('location')->filter()->values();
+        if ($request->filled('min_rating') && is_numeric($request->min_rating)) {
+            $minRating = (float) $request->min_rating;
+            $query->whereHas('vendor', fn ($vq) => $vq->where('rating', '>=', $minRating));
+        }
 
-        return view('pelanggan.katalog', compact('packages', 'categories', 'locations'));
+        if ($request->boolean('has_catering')) {
+            $query->where('has_catering', true);
+        }
+        if ($request->boolean('has_decoration')) {
+            $query->where('has_decoration', true);
+        }
+        if ($request->boolean('has_documentation')) {
+            $query->where('has_documentation', true);
+        }
+
+        match ($request->input('sort')) {
+            'price_asc' => $query->orderBy('base_price'),
+            'price_desc' => $query->orderByDesc('base_price'),
+            'capacity_desc' => $query->orderByDesc('guest_capacity'),
+            default => $query->orderByDesc(
+                VendorProfile::select('rating')
+                    ->whereColumn('vendor_profiles.id', 'packages.vendor_id')
+                    ->limit(1)
+            )->latest('packages.id'),
+        };
+
+        $packages = $query->paginate(12)->withQueryString();
+        $categories = PackageCategory::orderBy('name')->get();
+        $locations = $locationCounts->keys()->values();
+
+        return view('pelanggan.katalog', compact(
+            'packages',
+            'categories',
+            'locations',
+            'locationCounts',
+            'totalCatalogPackages',
+            'totalVerifiedVendors',
+            'selectedLocations',
+            'selectedVenueTypes',
+            'selectedCategories'
+        ));
     }
 
     public function showPackage(Package $package)
@@ -94,10 +181,31 @@ class PelangganController extends Controller
 
     public function vendors(Request $request)
     {
+        $approvedBase = VendorProfile::where('verification_status', VendorVerificationStatus::APPROVED->value);
+        $totalApprovedVendors = (clone $approvedBase)->count();
+
+        $cityOptions = Package::catalogVisible()
+            ->whereNotNull('location')
+            ->distinct()
+            ->pluck('location')
+            ->filter()
+            ->sort()
+            ->values();
+
         $query = VendorProfile::where('verification_status', VendorVerificationStatus::APPROVED->value)
             ->withCount([
                 'packages' => fn ($q) => $q->where('status', 'active')->where('is_taken_down', false),
                 'portfolios' => fn ($q) => $q->where('status', 'visible'),
+            ])
+            ->withMin([
+                'packages as min_package_price' => fn ($q) => $q->where('status', 'active')->where('is_taken_down', false),
+            ], 'base_price')
+            ->with([
+                'packages' => fn ($q) => $q->where('status', 'active')
+                    ->where('is_taken_down', false)
+                    ->with(['images', 'category'])
+                    ->orderBy('base_price'),
+                'portfolios' => fn ($q) => $q->where('status', 'visible')->with('images'),
             ]);
 
         if ($request->filled('q')) {
@@ -118,9 +226,31 @@ class PelangganController extends Controller
             });
         }
 
-        $vendors = $query->orderByDesc('rating')->get();
+        if ($request->filled('concept') && in_array($request->concept, ['indoor', 'outdoor', 'hybrid'], true)) {
+            $concept = $request->concept;
+            $query->whereHas('packages', fn ($pk) => $pk->where('status', 'active')->where('is_taken_down', false)->where('venue_type', $concept));
+        }
 
-        return view('pelanggan.vendors', compact('vendors'));
+        if ($request->filled('budget')) {
+            match ($request->budget) {
+                'under_40' => $query->whereHas('packages', fn ($pk) => $pk->where('status', 'active')->where('is_taken_down', false)->where('base_price', '<', 40000000)),
+                '40_70' => $query->whereHas('packages', fn ($pk) => $pk->where('status', 'active')->where('is_taken_down', false)->whereBetween('base_price', [40000000, 70000000])),
+                'above_70' => $query->whereHas('packages', fn ($pk) => $pk->where('status', 'active')->where('is_taken_down', false)->where('base_price', '>', 70000000)),
+                default => null,
+            };
+        }
+
+        match ($request->input('sort')) {
+            'rating' => $query->orderByDesc('rating')->orderByDesc('review_count'),
+            'packages_desc' => $query->orderByDesc('packages_count')->orderByDesc('rating'),
+            'price_asc' => $query->orderByRaw('COALESCE(min_package_price, 999999999999) ASC'),
+            default => $query->orderByDesc('rating')->orderByDesc('packages_count')->orderByDesc('review_count'),
+        };
+
+        $vendors = $query->paginate(6)->withQueryString();
+        $featuredVendor = $vendors->onFirstPage() ? $vendors->first() : null;
+
+        return view('pelanggan.vendors', compact('vendors', 'featuredVendor', 'totalApprovedVendors', 'cityOptions'));
     }
 
     public function showVendor(VendorProfile $vendor)
@@ -175,6 +305,50 @@ class PelangganController extends Controller
             'needs' => $needs,
             'comparison' => $comparison,
         ]);
+    }
+
+    public function tentang()
+    {
+        $approvedVendors = VendorProfile::where('verification_status', VendorVerificationStatus::APPROVED->value);
+
+        $stats = [
+            'verified_vendors' => (clone $approvedVendors)->count(),
+            'catalog_packages' => Package::catalogVisible()->count(),
+            'categories' => PackageCategory::count(),
+            'inspirations' => Inspiration::count(),
+            'reviews' => (int) (clone $approvedVendors)->sum('review_count'),
+            'average_rating' => round((float) (clone $approvedVendors)->avg('rating'), 1),
+            'min_price' => (int) Package::catalogVisible()->min('base_price'),
+            'max_price' => (int) Package::catalogVisible()->max('base_price'),
+        ];
+
+        $locations = Package::catalogVisible()
+            ->whereNotNull('location')
+            ->selectRaw('location, COUNT(*) as total')
+            ->groupBy('location')
+            ->orderByDesc('total')
+            ->orderBy('location')
+            ->get();
+
+        $stats['locations'] = $locations->count();
+
+        $categories = PackageCategory::query()
+            ->withCount(['packages' => fn ($q) => $q->where('status', 'active')
+                ->where('is_taken_down', false)
+                ->whereHas('vendor', fn ($v) => $v->where('verification_status', VendorVerificationStatus::APPROVED->value))])
+            ->withMin(['packages' => fn ($q) => $q->where('status', 'active')
+                ->where('is_taken_down', false)
+                ->whereHas('vendor', fn ($v) => $v->where('verification_status', VendorVerificationStatus::APPROVED->value))], 'base_price')
+            ->orderByDesc('packages_count')
+            ->get();
+
+        $serviceCoverage = [
+            'catering' => Package::catalogVisible()->where('has_catering', true)->count(),
+            'decoration' => Package::catalogVisible()->where('has_decoration', true)->count(),
+            'documentation' => Package::catalogVisible()->where('has_documentation', true)->count(),
+        ];
+
+        return view('pelanggan.tentang', compact('stats', 'locations', 'categories', 'serviceCoverage'));
     }
 
     public function konsultasi()
